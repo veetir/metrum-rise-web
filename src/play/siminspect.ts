@@ -60,6 +60,10 @@ export class SimInspector {
   /** Pixels of a metre at the place looked at. */
   private get fine(): number { return innerHeight / (2 * this.view.far * Math.tan(this.camera.fov * Math.PI / 360)); }
 
+  private standing(x: number, z: number): Building | undefined { return this.city.buildings.find(o => Math.hypot(o.x - x, o.z - z) < 1); }
+  /** Opens the card of the building whose middle is there. */
+  async openAt(x: number, z: number): Promise<void> { const b = this.standing(x, z); if (!b || b.uid === this.building?.uid) return; this.close(); const p = this.seen([b.x, b.z, b.level]); if (p) await this.openBuilding(b, p); }
+
   private async openBuilding(b: Building, [px, py]: Spot): Promise<void> {
     const info = await this.ask(b); if (!info || this.card) return;
     this.building = b; this.place.set(b.x, b.level, b.z); this.since = 0;
@@ -104,7 +108,7 @@ export class SimInspector {
     this.person = { card, id, follows: true }; card.following = true; this.card = card.card; this.since = EVERY; this.goal.copy(this.view.pivot);
   }
   private async go(to: PlaceInfo): Promise<void> {
-    const { at } = to as PlaceInfo & { at: Spot }, b = this.city.buildings.find(o => Math.hypot(o.x - at[0], o.z - at[1]) < 1); if (!b) return;
+    const { at } = to as PlaceInfo & { at: Spot }, b = this.standing(...at); if (!b) return;
     this.close(); this.view.pivot.set(b.x, b.level, b.z); await this.openBuilding(b, [innerWidth / 2, innerHeight / 2]);
   }
   private closed(): void { this.card = this.person = this.building = this.road = this.junction = undefined; this.tape.clear(); this.light.hide(); }

@@ -51,6 +51,7 @@ import { Newest } from './sim/newest';
 import type { Player } from './drive/city.ts';
 import { Clock } from './life/clock.ts';
 import { Menu } from './ui/menu';
+import { SignBoard } from './ui/signs.ts';
 import { Top } from './ui/top';
 import { Front } from './ui/front';
 import { give } from './ui/give';
@@ -142,7 +143,7 @@ function makeRoad(sim: Sim, menu: Menu, what: 'road' | 'path' | OwnId, like: Roa
 }
 
 /** The bottom menu, and the pointer and keys of what is in hand. */
-function cityControls(builder: SimBuilder, marker: SimMarker, placer: SimPlacer, fields: SimFields, worked: Worked, shaper: Shaper, planter: SimPlanter, zoner: SimZoner, inspector: SimInspector, fetch: (type: string) => void, make: (what: 'road' | 'path' | OwnId, like: RoadId) => void, over: Overlook, canvas: HTMLElement, on: () => boolean, pause: () => void): Menu {
+function cityControls(builder: SimBuilder, marker: SimMarker, placer: SimPlacer, fields: SimFields, worked: Worked, shaper: Shaper, planter: SimPlanter, zoner: SimZoner, inspector: SimInspector, signs: SignBoard, fetch: (type: string) => void, make: (what: 'road' | 'path' | OwnId, like: RoadId) => void, over: Overlook, canvas: HTMLElement, on: () => boolean, pause: () => void): Menu {
   /** Nothing is in hand. */
   let free = true;
   const menu = new Menu(element('menu'), element('tip'), {
@@ -155,7 +156,7 @@ function cityControls(builder: SimBuilder, marker: SimMarker, placer: SimPlacer,
       if (item?.road || bulldoze) builder.begin();
     },
   });
-  const point = (e?: PointerEvent) => { const to = e && place(e); if (e) { loosen(e.shiftKey); zoner.whole = builder.broken = e.ctrlKey; } zoner.move(to); builder.move(to); marker.move(to); placer.move(to); fields.move(to); shaper.move(to); planter.move(to); canvas.style.cursor = free && !e?.buttons && inspector.hover(to) ? 'pointer' : ''; };
+  const point = (e?: PointerEvent) => { const to = e && place(e); if (e) { loosen(e.shiftKey); zoner.whole = builder.broken = e.ctrlKey; } zoner.move(to); builder.move(to); marker.move(to); placer.move(to); fields.move(to); shaper.move(to); planter.move(to); canvas.style.cursor = free && !e?.buttons && (inspector.hover(to) || e && signs.over(e.clientX, e.clientY)) ? 'pointer' : ''; };
   const loosen = (on: boolean) => { builder.loose = placer.loose = on; };
   const place = (e: PointerEvent | WheelEvent): [number, number] => [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2];
   let pressed: { x: number; y: number; button: number; dragged: boolean } | undefined;
@@ -176,7 +177,7 @@ function cityControls(builder: SimBuilder, marker: SimMarker, placer: SimPlacer,
     if (shaper.shape) { if (button !== 1) { point(e); shaper.release(); } return; }
     if (planter.what && button === 0) { point(e); planter.release(); return; }
     if (zoner.use && button === 0) { point(e); zoner.release(); return; }
-    if (free && button === 0) { if (!dragged) inspector.click(...place(e)); return; }
+    if (free && button === 0) { if (!dragged && !signs.click(e.clientX, e.clientY)) inspector.click(...place(e)); return; }
     if (button === 0) { point(e); if (placer.type) placer.click(); else if (marker.on) void marker.click(); else builder.release(); } else if (button === 2 && !dragged && !zoner.cancel() && !builder.cancel()) menu.back();
   });
   canvas.addEventListener('pointercancel', () => { pressed = undefined; shaper.release(); planter.release(); zoner.cancel(); if (!builder.removing) builder.release(); });
@@ -307,7 +308,7 @@ async function start(): Promise<void> {
   const splash = new Splash((x, z) => ways.road(x, z, 0.5), (id, level) => sound.play(id, level)); scene.add(splash.group);
   type Mode = 'city' | 'fly' | 'ride' | 'drive_on';
   let doing: Mode = 'fly';
-  const inspector = new SimInspector(sim, city, over, tape, camera, lit), menu = cityControls(builder, marker, placer, fields, worked, shaper, planter, zoner, inspector, type => void trial.fetch(modelOf(type)), (what, like) => makeRoad(sim, menu, what, like), over, renderer.domElement, () => doing === 'city' && !front.up && !wheel.open, () => front.open(false)); menu.hidden = true;
+  const inspector = new SimInspector(sim, city, over, tape, camera, lit), signs = new SignBoard(sim, renderer.domElement, (x, z) => void inspector.openAt(x, z), (x, z, around) => over.goTo(x, z, around)), menu = cityControls(builder, marker, placer, fields, worked, shaper, planter, zoner, inspector, signs, type => void trial.fetch(modelOf(type)), (what, like) => makeRoad(sim, menu, what, like), over, renderer.domElement, () => doing === 'city' && !front.up && !wheel.open, () => front.open(false)); menu.hidden = true;
   /** On a phone: the city is under the fingers, and buttons stand for keys. */
   const touched = () => !front.up && (doing === 'city' || doing === 'drive_on' && !drive.on), bar = HANDHELD ? new HandBar() : undefined; if (HANDHELD) new Fingers(renderer.domElement, over, touched, (x, y) => { const at: [number, number] = [x / innerWidth * 2 - 1, 1 - y / innerHeight * 2]; return doing === 'city' && (fields.on ? fields.grips(at) : Boolean(shaper.shape || planter.what || zoner.use) || placer.grips(at) || builder.grips(at)); }); builder.touch = placer.touch = fields.touch = HANDHELD;
   marker.sized = () => menu.renew(); inspector.deed = builder.deed = marker.deed = placer.deed = fields.deed = planter.deed = zoner.deed = id => sound.play(id);
@@ -430,6 +431,7 @@ async function start(): Promise<void> {
   const top = new Top(clock, element); let shown = NaN, cast = NaN, fresh = true;
   setInterval(signal, 5000); setInterval(() => void keep(), 120000); document.addEventListener('visibilitychange', () => { if (document.hidden) void keep(); });
 
+  const eye = new THREE.Matrix4();
   /** `seconds` since the frame before, and those of them in which the city went on. */
   const draw = (seconds = 1 / 120, running = seconds, margin = 1) => {
     const hour = wheel.hour ?? clock.hour; top.show();
@@ -449,6 +451,7 @@ async function start(): Promise<void> {
     cover.group.visible = !legend.open; cover.follow(camera); rock.follow(camera); buildings.follow(camera.position, margin); things.follow(camera.position, margin); cut.follow(camera.position); sites.step(camera.position, sim.hours, seconds, running); trial.follow(camera.position); lake.follow(camera);
     if (margin > 1) lake.mesh.visible = true;
     cars.follow(camera, sim.cars, sim.share, seconds, running); people.follow(camera, sim.people, sim.share, seconds); { const by = drive.on ? drive.at : undefined, { x, z } = by ?? over.pivot, at = camera.position, goes = running ? seconds : 0; work.collect(goes, cars.moves, at.x, at.y, at.z, !drive.on); crew.show(goes, work); shades.done(); wheels.draw(); work.sweep(goes, cars.moves, drive.traces.swept, time.value); dirt.value = work.dirt; showSwept(drive.traces.swept, x, z); showPressed(drive.plants); if (drive.sand.follow(seconds, x, z, sim.hours / 24)) showSand(drive.sand.rows); washing.follow(drive.wash); litter.follow(seconds, camera.position, by, drive.car.heading, paused); }
+    signs.follow(doing === 'city' && !front.up && !menu.holds && !fields.on, seconds, eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, light.height);
     lit.step(seconds, light.height, camera); renderer.render(scene, camera);
   };
   const { queue } = (renderer.backend as unknown as { device: GPUDevice }).device;
@@ -527,7 +530,7 @@ async function start(): Promise<void> {
     camera.position.copy(was); fresh = true; draw(0); await drawn();
     loading.done(); before = since = performance.now(); renderer.setAnimationLoop(tick);
   }
-  Object.assign(window, { game: { low, smoke, work, cover, rock, sound, shadows, setHour: (h: number, all = true) => { clock.hour = h; fresh = all; }, sun: () => light.height, measure, draw, fly, views, camera, scene, renderer, over, builder, shaper, planter, zoner, fields, trees, buildings, menu, world, sim, city, clock, weather, live: follow, scooter, ride, wake, wheel, tape, front, connect, drive, mode, towns, placer, litter, lit } });
+  Object.assign(window, { game: { low, smoke, signs, work, cover, rock, sound, shadows, setHour: (h: number, all = true) => { clock.hour = h; fresh = all; }, sun: () => light.height, measure, draw, fly, views, camera, scene, renderer, over, builder, shaper, planter, zoner, fields, trees, buildings, menu, world, sim, city, clock, weather, live: follow, scooter, ride, wake, wheel, tape, front, connect, drive, mode, towns, placer, litter, lit } });
 }
 addEventListener('error', e => { if (loading.up) report(e.message); });
 addEventListener('unhandledrejection', e => { if (loading.up) report(e.reason); });
