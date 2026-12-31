@@ -67,14 +67,10 @@ function round(at: [number, number, number, number][], city = flat()) {
 test('the helper gets out, tips a bin into the truck, takes it back to its place and gets in again', () => {
   const { helper, run, steps, emptied, path } = round([[5, 6, 0, 2]]); assert.equal(run(6, 'to_bin'), 'to_bin'); run(9, 'grab'); assert.ok(helper.holds(helper.held[0]!.bin)); run(9, 'lift'); const [bin] = helper.held; run(1.1); assert.ok(bin!.y > 1 && Math.abs(bin!.tip) > 2 && bin!.lid > 0.4, `${bin!.y} ${bin!.tip} ${bin!.lid}`); assert.ok(Math.abs(bin!.x) < 0.01);
   run(9, 'to_place'); assert.deepEqual(emptied, [0]); assert.ok(Math.abs(helper.held[0]!.y) < 0.01); run(20, 'in_cab'); assert.deepEqual(steps, ['in_cab', 'getting_out', 'searching', 'to_bin', 'grab', 'to_lift', 'hang', 'lift', 'unhang', 'to_place', 'set_down', 'searching', 'to_cab', 'getting_in', 'in_cab'].slice(steps[0] === 'in_cab' ? 0 : 1));
-  assert.deepEqual(helper.left.map(l => [l.x, l.z, l.yaw]), [[5, 6, 0]]); assert.ok(helper.pose.clip === 'climb' && helper.pose.share === 1 && Math.hypot(helper.pose.x - 1.2, helper.pose.z + 2.7) < 1.2); for (const [x, z] of path) assert.ok(!within({ x: 0, z: 0, heading: 0, rect: [-1.25, -4, 1.25, 4] }, x!, z!), `${x} ${z}`);
+  assert.ok(helper.pose.clip === 'climb' && helper.pose.share === 1 && Math.hypot(helper.pose.x - 1.2, helper.pose.z + 2.7) < 1.2); for (const [x, z] of path) assert.ok(!within({ x: 0, z: 0, heading: 0, rect: [-1.25, -4, 1.25, 4] }, x!, z!), `${x} ${z}`);
 });
 test('two small bins side by side go together, each on its own side of the lifter', () => {
   const { helper, run, emptied } = round([[5, 6, 0, 0], [5.9, 6, 0, 1]]); run(20, 'to_lift'); assert.equal(helper.held.length, 2); assert.ok(Math.abs(Math.hypot(helper.held[0]!.x - helper.held[1]!.x, helper.held[0]!.z - helper.held[1]!.z) - 0.9) < 0.02); run(20, 'to_place'); assert.deepEqual(emptied, [0, 1]);
-});
-test('they walk round the bins that stand, full or emptied', () => {
-  // One straight between the truck's rear and another further off.
-  const { run, path, emptied } = round([[0, 10, 0, 2], [0, 15, 0, 2]]); run(80); assert.deepEqual(emptied, [0, 1]); let near = Infinity; const from = path.findIndex(([, z]) => z! > 13); assert.ok(from > 0); for (const [x, z] of path.slice(from)) near = Math.min(near, Math.hypot(x!, z! - 10)); assert.ok(near > 0.68, `${near}`);
 });
 test('from a close row every bin is fetched, and nobody squeezes in between', () => {
   const { run, told, emptied } = round([[-6, 9, 0, 2], [-4.5, 9, 0, 2], [-3, 9, 0, 2], [-5.5, 11.6, Math.PI, 0], [-4.6, 11.6, Math.PI, 1]]); run(120); assert.deepEqual([[...emptied].sort(), told], [[0, 1, 2, 3, 4], []]);

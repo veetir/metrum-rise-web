@@ -6,6 +6,7 @@ import type { City, Near, Solid } from '../src/drive/city.ts';
 import { FootEye } from '../src/drive/foot_eye.ts';
 import { DOORS, Seat } from '../src/drive/seat.ts';
 import { AFLOAT, JOG, stepSound, WALK, Walker } from '../src/drive/walker.ts';
+import { NO_BINS } from './flat.ts';
 
 /** Boxes from a low corner to a high one, as triangles. */
 const boxes = (...all: number[][]) => new Block(new Float32Array(all.flatMap(([x0, y0, z0, x1, y1, z1]) => {
@@ -13,7 +14,7 @@ const boxes = (...all: number[][]) => new Block(new Float32Array(all.flatMap(([x
 })));
 interface Made { top: (x: number, z: number) => number; water: number; walls: number[]; solids: Solid[]; block: Block; half: number; kind: string; trees: number }
 const city = (m: Partial<Made> = {}) => ({
-  half: m.half ?? 2000, height: m.top ?? (() => 0), ground: () => m.kind ?? 'road', trees: () => m.trees ?? 0, water: () => m.water ?? -Infinity, walls: () => new Float32Array(m.walls ?? []), solids: () => m.solids ?? [],
+  half: m.half ?? 2000, height: m.top ?? (() => 0), ground: () => m.kind ?? 'road', trees: () => m.trees ?? 0, water: () => m.water ?? -Infinity, walls: () => new Float32Array(m.walls ?? []), solids: () => m.solids ?? [], bins: NO_BINS,
   clear: (...a: [number, number, number, number, number, number]) => m.block?.meet(...a, 1) ?? 1,
 }) as unknown as City;
 const start = (made?: Partial<Made>) => { const steps: number[] = [], w = new Walker(city(made), () => steps.push(w.phase)); w.stand(0, 0, 0, 0); return { w, steps }; };

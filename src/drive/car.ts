@@ -6,6 +6,7 @@ import { Gears } from './gears.ts';
 import { clamp, eased, lerp, lerpTurn, smoothstep, towards, turned, wrap } from './sums.ts';
 import { Tip, type Size } from './tip.ts';
 import { touch } from './touch.ts';
+import { isBin } from './yard_bins.ts';
 
 /** What the car is by its size. Speeds in m/s, the rest in m/s², the bend in metres. */
 const CAR = { top: 50, pull: 8.5, brakes: 15.5, grip: 27, bend: 4.5, weight: 1.25, spring: 7.6 }, TRUCK = { top: 25, pull: 2.4, brakes: 8, grip: 8.5, bend: 9, weight: 1.6, spring: 6 };
@@ -34,7 +35,7 @@ const HILL = 0.6, BANK = 0.35, BANK_FROM = 0.42, BANK_COST = 3, BANK_REST = 0.25
 const LOCK_PEDAL = 0.8, LOCK_SPEED = 7, LOCK_RATE = 7, LOCK_SKID = 0.8, LOCK_DIVE = 0.024, DRIFT_DRAG = 0.34;
 const DAMPING = 0.28, SQUAT = 0.0042, ROLL = 0.095, ROLL_AT = 20, TRAVEL = 0.11, TILT = 0.11, LOWEST = 0.17, CLIMB_S = 0.12, REACH = 0.06, FLIES = 6, HANG = 0.07, NOSE_RATE = 1.2, LANDS = 0.55, LANDS_HARD = 0.8;
 const BOUNCE = 0.25, HEDGE_BOUNCE = 0.08, SCRAPE_DRAG = 0.8, SCRAPE_TURN = 5, SCRAPES = 6;
-/** The share of the speed that a knocked over sign takes. */
+/** The share of the speed that a knocked over sign or bin takes. */
 const SIGN_LOSS = 0.06;
 const STEP = 1 / 120, MOVE = 0.6, MARK_SLIP = 0.12, GRAVITY = 9.81, DEEP = 0.5, FLOOR_CLEAR = 0.12, SETTLE = 14;
 /** A car deeper than this in another was not driven into it. Weight by the box around it; over `HEAVY` a knock sounds like a lorry's. */
@@ -207,7 +208,7 @@ export class DrivenCar {
   /** Pushes the car out of what it hits, a circle at its nose, its tail and between. The speed into a wall bounces back a little, the rest scrapes along it and turns the car. */
   private collide(seconds: number, cars: readonly Near[]): boolean {
     const ax = -Math.sin(this.heading), az = -Math.cos(this.heading), { long, wide, high } = this.size, radius = wide / 2, reach = Math.max(long / 2 - radius, 0), n = Math.max(Math.ceil(reach / radius), 1);
-    let vx = -Math.sin(this.travel) * this.speed, vz = -Math.cos(this.travel) * this.speed, struck = false;
+    let vx = -Math.sin(this.travel) * this.speed, vz = -Math.cos(this.travel) * this.speed, struck = false; this.city.bins.clear(this.x, this.z, ax * reach, az * reach, radius);
     for (let i = -n; i <= n; i++) {
       const cx = this.x + ax * reach * i / n, cz = this.z + az * reach * i / n, c = touch(this.city, cars, cx, cz, radius, this.y, true);
       if (!c) continue;
@@ -216,6 +217,7 @@ export class DrivenCar {
         const pace = Math.abs(this.speed); if (pace > 0.5) solid.fall(vx, vz); else solid.fall(-nx, -nz);
         this.say('sign', pace); this.speed *= 1 - SIGN_LOSS; vx *= 1 - SIGN_LOSS; vz *= 1 - SIGN_LOSS; continue;
       }
+      if (isBin(solid) && this.city.bins.push(solid, vx, vz, nx, nz)) { this.say('bin', -(vx * nx + vz * nz)); this.speed *= 1 - SIGN_LOSS; vx *= 1 - SIGN_LOSS; vz *= 1 - SIGN_LOSS; continue; }
       // Traffic drives by its own rules: it does not shove a car that waits in its way.
       if (car && (depth > CAR_DEEPEST || (Math.hypot(car.vx, car.vz) > 0.5 && vx * nx + vz * nz > -0.3))) continue;
       this.x += nx * depth; this.z += nz * depth;
@@ -228,7 +230,7 @@ export class DrivenCar {
         const kg = car.long * car.wide * car.high * KG, arm = (cz - nz * radius - car.z) * nx - (cx - nx * radius - car.x) * nz, mass = kg / (1 + arm * arm / ((car.long ** 2 + car.wide ** 2) / 12));
         lost = mass / (mass + long * wide * high * KG); heavy = kg > HEAVY;
       }
-      this.say(solid.made === 'hedge' || solid.made === 'fence' ? solid.made : heavy ? 'hit_heavy' : `hit_${solid.made}`, -into);
+      this.say(solid.made === 'hedge' || solid.made === 'fence' ? solid.made : heavy ? 'hit_heavy' : solid.made === 'bin' ? 'hit_metal' : `hit_${solid.made}`, -into);
       if (solid.made !== 'hedge') this.say('scrape', Math.hypot(vx - nx * into, vz - nz * into));
       const back = into * (1 + (solid.made === 'hedge' ? HEDGE_BOUNCE : BOUNCE)) * lost, drag = Math.exp(-SCRAPE_DRAG * seconds);
       vx = (vx - nx * back) * drag; vz = (vz - nz * back) * drag;

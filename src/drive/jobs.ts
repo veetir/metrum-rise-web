@@ -8,14 +8,15 @@ import { Bearers } from './bearers.ts';
 import { Helper } from './helper.ts';
 import { Medics } from './medics.ts';
 import { clamp, towards, wrap } from './sums.ts';
+import type { Fall } from './yard_bins.ts';
 import { Way, type Spot } from './way.ts';
 
 export type Kind = 'taxi' | 'food' | 'goods' | 'patient' | 'hearse';
 interface Place { id: number; zone: string; place: string; /** From the kerb to its door. */ way: Spot[]; /** Where a car stops for it. */ stop: Spot }
 interface Fare { id: number; walks: boolean; way: Spot[]; place: string; home: string; stop: Spot; kerb: Spot; kind: number; at: Spot }
 interface Yard extends Place { yard: Spot[] }
-export interface Bin { at: Spot; yaw: number; kind: number; place: number; sacks: number; load: number }
-export interface FullBins { key: string; kerb: Spot; stop: Spot; bins: Bin[] }
+export interface Bin { at: Spot; yaw: number; kind: number; place: number; sacks: number; load: number; /** Where it lies. */ fall?: Fall | null }
+export interface FullBins { key: string; kerb: Spot; stop: Spot; bins: Bin[]; /** The shed they stand in. */ shed?: Fall | null }
 interface Dead { has_cemetery: boolean; dead: { home: Place; cemetery: Place; home_key: string; cemetery_key: string }[] }
 /** A row of the job phone, and all that the job needs. */
 export interface Offer { kind: Kind; title: string; detail: string; way: string; fare: number; /** Where the car stops first, and the kerb there. */ from: Spot; kerb: Spot; to: Place; /** Where it goes, as the card says it. */ place: string; /** Who comes along. */ who?: Fare; yard?: Spot[]; /** From the kerb to the door where a body is. */ door?: readonly Spot[]; /** The home and the cemetery of a body, as the city knows them. */ keys?: readonly [string, string] }
@@ -133,6 +134,8 @@ export class Jobs {
   get crew(): readonly Player[] { return this.work === 'garbage' ? this.helper.player : this.work === 'hearse' ? this.bearers.player : this.medics.boxes; }
   private get rolled(): boolean { return Math.hypot(this.x - this.stoodX, this.z - this.stoodZ) > ROLLED; }
   /** Whom the vehicle has to stand still for. */
+  /** The truck takes no more. */
+  get laden(): boolean { return this.cargo >= HOLDS; }
   get holds(): string { return this.helper.out ? 'your partner' : this.bearers.holds(this.parts.gate) ? 'the bearers' : this.medics.inDoorway && !this.rolled ? 'the medics' : ''; }
 
   /** The car hit something at so many m/s. */

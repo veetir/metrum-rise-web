@@ -7,13 +7,14 @@ import { Block } from '../src/drive/block.ts';
 import type { City, Solid } from '../src/drive/city.ts';
 import { AHEAD, CEILING, Helicopter, IDLE, OVER_WATER, TREE_REACH, type Command } from '../src/drive/helicopter.ts';
 import { DOORS, Seat } from '../src/drive/seat.ts';
+import { NO_BINS } from './flat.ts';
 
 const boxes = (...all: number[][]) => new Block(new Float32Array(all.flatMap(([x0, y0, z0, x1, y1, z1]) => {
   const p = (i: number) => [i & 1 ? x1! : x0!, i & 2 ? y1! : y0!, i & 4 ? z1! : z0!]; return [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].flatMap(([a, b, c, d]) => [a!, b!, c!, a!, c!, d!].flatMap(p));
 })));
 interface Made { top: (x: number, z: number) => number; water: number; block: Block; tree: Solid }
 const city = (m: Partial<Made> = {}) => ({
-  half: 500, height: (x: number, z: number, below: number) => { const y = m.top?.(x, z) ?? 0; return y <= below ? y : -Infinity; }, ground: () => 'meadow', trees: () => 0, water: () => m.water ?? -Infinity, walls: () => new Float32Array(0), solids: () => [],
+  half: 500, height: (x: number, z: number, below: number) => { const y = m.top?.(x, z) ?? 0; return y <= below ? y : -Infinity; }, ground: () => 'meadow', trees: () => 0, water: () => m.water ?? -Infinity, walls: () => new Float32Array(0), solids: () => [], bins: NO_BINS,
   crowns: (x: number, z: number, reach: number) => (m.tree && Math.hypot(m.tree.x - x, m.tree.z - z) < reach ? [m.tree] : []), clear: (...a: [number, number, number, number, number, number]) => m.block?.meet(...a, 1) ?? 1,
 }) as unknown as City;
 const make = (m?: Partial<Made>) => { const told: [string, number][] = [], c = city(m), h = new Helicopter(c, (what, by) => told.push([what, by])); return { h, told, c }; };

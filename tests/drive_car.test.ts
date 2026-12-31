@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DrivenCar, type Shape } from '../src/drive/car.ts';
 import type { City, Ground, Near, Solid } from '../src/drive/city.ts';
+import { NO_BINS } from './flat.ts';
 
 const ESTATE: Shape = { long: 4.5, wide: 1.8, high: 1.45, wheels: [[-0.75, 0.32, 1.35, 1], [0.75, 0.32, 1.35, 1], [-0.75, 0.32, -1.35, 0], [0.75, 0.32, -1.35, 0]] };
 const LORRY: Shape = { long: 9, wide: 2.5, high: 3.6, wheels: [[-1, 0.5, 3, 1], [1, 0.5, 3, 1], [-1, 0.5, -2.6, 0], [1, 0.5, -2.6, 0]] };
 interface Made { top: (x: number, z: number) => number; kind: Ground; trees: number; water: number; walls: number[]; solids: Solid[] }
 const city = (made: Partial<Made> = {}) => {
   const m: Made = { top: () => 0, kind: 'road', trees: 0, water: -Infinity, walls: [], solids: [], ...made };
-  return { half: 2000, height: (x: number, z: number) => m.top(x, z), ground: () => m.kind, trees: () => m.trees, water: () => m.water, walls: () => new Float32Array(m.walls), solids: () => m.solids } as unknown as City;
+  return { half: 2000, height: (x: number, z: number) => m.top(x, z), ground: () => m.kind, trees: () => m.trees, water: () => m.water, walls: () => new Float32Array(m.walls), solids: () => m.solids, bins: NO_BINS } as unknown as City;
 };
 const start = (made?: Partial<Made>, shape = ESTATE) => { const heard: string[] = [], car = new DrivenCar(city(made), what => heard.push(what)); car.fit(shape); car.place(0, 0, 0); return { car, heard }; };
 const go = (car: DrivenCar, seconds: number, pedal: number, turn = 0, hand = false, rate = 60, cars: Near[] = [], each?: () => void) => { for (let i = 0; i < Math.round(seconds * rate); i++) { car.advance(1 / rate, pedal, turn, hand, cars); each?.(); } };

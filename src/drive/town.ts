@@ -8,6 +8,7 @@ import { MOST, PARKED } from '../life/moving.ts';
 import { LOW, NUMBERS, read, SQUARE, squareAt, squaresIn, TREES } from '../world/plants.ts';
 import { WATER } from '../world/types.ts';
 import type { World } from '../world/world.ts';
+import type { Yard } from './yard_bins.ts';
 import { Block } from './block.ts';
 import { WALL_REACH, type City, type Ground, type Near, type Player, type Solid } from './city.ts';
 import { shapeOf, type Triangles } from './model.ts';
@@ -62,7 +63,7 @@ const on = (zone: number, road: boolean) => (zone === ZONE.lawn ? road ? VERGE :
 const NONE = new Float32Array(0), cells = <T>(make: () => T) => Array.from({ length: ACROSS * ACROSS }, make);
 
 export class Town implements City {
-  readonly half: number;
+  readonly half: number; readonly bins: Yard;
   private readonly world: World; private readonly town: SimCity; private readonly told: (players: readonly Player[]) => void; private readonly drawn: Drawn; private readonly makes: readonly Measures[];
   private readonly squares = new Map<number, Square>(); private last: Square | undefined;
   /** Buildings with the walls that their parts have at the bumper, or their files that are still coming. */
@@ -75,8 +76,8 @@ export class Town implements City {
   /** Hears of every change too. */ moved: (area: Box) => void = () => {};
 
   /** `told` hears where the player is, for the traffic. */
-  constructor(world: World, town: SimCity, told: (players: readonly Player[]) => void, drawn: Drawn, makes: readonly Measures[]) {
-    this.world = world; this.half = world.half; this.town = town; this.told = told; this.drawn = drawn; this.makes = makes;
+  constructor(world: World, town: SimCity, told: (players: readonly Player[]) => void, drawn: Drawn, makes: readonly Measures[], bins: Yard) {
+    this.bins = bins; this.world = world; this.half = world.half; this.town = town; this.told = told; this.drawn = drawn; this.makes = makes;
     // What was read serves until `ready` comes to read it anew.
     town.touched = area => { for (const s of this.squares.values()) if (meets([area[0] - AROUND, area[1] - AROUND, area[2] + AROUND, area[3] + AROUND], [s.x, s.z, s.x + SQUARE, s.z + SQUARE])) s.stale = true; this.moved(area); };
   }

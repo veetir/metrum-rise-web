@@ -18,9 +18,10 @@ FILES = {
 for folder, names in FILES.items():
     for name in names:
         (FLOOR / f"{name}.glb").write_bytes((PACK / folder / f"{name}.glb").read_bytes())
-for file, own in {"water_scooter/viri": "viri", "scooter/skuut": "skuut", "stretcher/stretcher": "stretcher", "coffin/coffin": "coffin",
-                  "garbage/bin_240_low": "bins/bin_240", "garbage/bin_660_low": "bins/bin_660"}.items():
+for file, own in {"water_scooter/viri": "viri", "scooter/skuut": "skuut", "stretcher/stretcher": "stretcher", "coffin/coffin": "coffin"}.items():
     (MODELS / f"{own}.glb").write_bytes((GAME / f"models/{file}.glb").read_bytes())
+for file in (GAME / "models/garbage").glob("*.glb"):
+    (MODELS / "bins" / file.name).write_bytes(file.read_bytes())
 
 
 def picture(source, out, side, quality=82, mode="RGB"):

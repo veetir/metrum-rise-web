@@ -30,6 +30,7 @@ export function touch(city: City, cars: readonly Near[], x: number, z: number, r
     const dx = walls[wall + 2]! - walls[wall]!, dz = walls[wall + 3]! - walls[wall + 1]!, l = Math.hypot(dx, dz) || 1; found.nx = -dz / l; found.nz = dx / l; return found;
   }
   for (const s of city.solids(x, z)) if ((signs || s.made !== 'sign') && meets(s, x, z, radius, y)) { found.car = undefined; return found; }
+  for (const b of city.bins.at(x, z)) if (!b.struck && meets(b, x, z, radius, y)) { found.car = undefined; return found; }
   for (const c of cars) if (meets(c, x, z, radius, y)) { found.car = c; return found; }
   return undefined;
 }

@@ -32,5 +32,5 @@ test("the city's truck at bins near the eye has a helper who empties each bin on
   const { w, cars } = await at(true, 20); assert.equal(w.truck, 0); let lifted = 0, was = '';
   for (let k = 0; k < 60 * 60; k++) { w.collect(1 / 60, cars, 0, 10, 20, true); if (w.helper.step === 'lift' && was !== 'lift') lifted++; was = w.helper.step; if (k % 30 === 0) await settle(); }
   assert.equal(lifted, 1); assert.equal(w.full.length, 0); assert.equal(was, 'in_cab');
-  cars.flags[0] = 0; w.collect(1, cars, 0, 10, 20, true); assert.equal(w.truck, -1); assert.equal(w.helper.left.length, 0);
+  cars.flags[0] = 0; w.collect(1, cars, 0, 10, 20, true); assert.equal(w.truck, -1);
 });

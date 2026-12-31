@@ -12,7 +12,7 @@ import { PAD, type Pads } from './pads';
 const PAID = 'world.taxi.paid', STARTED = 'world.taxi.pickup', DOORS = { rear: ['world.drive.door_rear_open', 'world.drive.door_rear_close'], gate: ['world.drive.door_rear_open', 'world.drive.door_rear_close'], truck: ['world.drive.door_truck_open', 'world.drive.door_truck_close'], car: ['world.drive.door_car_open', 'world.drive.door_car_close'] } as const;
 /** What of the car's knocks those in it feel: not a stone or a kerb. */
 const FELT = new Set(['hit_metal', 'hit_heavy', 'hit_pole', 'bank', 'fence']);
-/** A sign that is knocked over is felt less than what stands. */
+/** A sign or a bin that is knocked over is felt less than what stands. */
 const SIGN_FELT = 0.4;
 
 export class Duty {
@@ -24,7 +24,7 @@ export class Duty {
   }
   get phoneUp(): boolean { return this.phone.up; }
   closePhone(): void { this.phone.close(); }
-  hear(what: string, by: number): void { if (FELT.has(what)) this.jobs.hit(by); else if (what === 'sign') this.jobs.hit(by * SIGN_FELT); }
+  hear(what: string, by: number): void { if (FELT.has(what)) this.jobs.hit(by); else if (what === 'sign' || what === 'bin') this.jobs.hit(by * SIGN_FELT); }
   /** The player sits in this vehicle. */
   private use(name: string): void { if (name === this.at) return; this.at = name; const { jobs } = this, { work } = jobs; jobs.begin(name); if (jobs.hasPhone && jobs.work !== work) this.phone.begin(); if (!jobs.hasPhone) this.phone.close(); }
   end(): void { if (!this.at) return; this.at = ''; this.jobs.end(); this.phone.close(); this.marks.hide(); this.card.show(this.jobs); }

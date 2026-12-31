@@ -7,6 +7,7 @@ import { EScooter } from '../src/drive/e_scooter.ts';
 import { Helicopter } from '../src/drive/helicopter.ts';
 import { Posts } from '../src/drive/posts.ts';
 import { touch } from '../src/drive/touch.ts';
+import { NO_BINS } from './flat.ts';
 
 const SPEED_LIMIT = 4, MARKER = 30, CULVERT = 31;
 /** A street with these rows of x, z and kind, and those that fell with the way they went. */
@@ -14,7 +15,7 @@ const street = (signs: number[][], poles: number[][] = []) => {
   const rows = (all: number[][]) => new Float32Array(all.flatMap(([x, z, kind]) => [x!, 0, z!, 0, kind!])), fell: number[][] = [], list: Solid[] = [];
   const posts = new Posts((_, x, z, dx, dz) => fell.push([x, z, dx, dz])), read = () => { list.length = 0; posts.within([-500, -500, 500, 500], s => list.push(s), s => list.splice(list.indexOf(s), 1)); };
   const lay = () => { const boxes = posts.put('a', { signs: rows(signs), poles: rows(poles) }); read(); return boxes; }; lay();
-  const city = { half: 2000, height: (_x: number, _z: number, below: number) => (below >= 0 ? 0 : -Infinity), ground: () => 'road', trees: () => 0, water: () => -Infinity, walls: () => new Float32Array(0), solids: () => list, crowns: () => [], clear: () => 1 } as unknown as City;
+  const city = { half: 2000, height: (_x: number, _z: number, below: number) => (below >= 0 ? 0 : -Infinity), ground: () => 'road', trees: () => 0, water: () => -Infinity, walls: () => new Float32Array(0), solids: () => list, crowns: () => [], bins: NO_BINS, clear: () => 1 } as unknown as City;
   return { posts, city, fell, list, lay, read };
 };
 const drive = (city: City, seconds: number, speed: number) => {

@@ -5,9 +5,10 @@ import { DrivenCar } from '../src/drive/car.ts';
 import type { City } from '../src/drive/city.ts';
 import { Eye } from '../src/drive/eye.ts';
 import { PAD, Pads, type Raw } from '../src/drive/pads.ts';
+import { NO_BINS } from './flat.ts';
 
 const pad = (down: number[], axes: number[] = [], id = 'Vendor: 2563 Product: 0575', mapping = ''): Raw => ({ id, mapping, axes, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })) });
-const city = (top: (x: number, z: number) => number = () => 0) => ({ half: 2000, height: top, ground: () => 'road', trees: () => 0, water: () => -Infinity, walls: () => new Float32Array(0), solids: () => [], clear: () => 1 }) as unknown as City;
+const city = (top: (x: number, z: number) => number = () => 0) => ({ half: 2000, height: top, ground: () => 'road', trees: () => 0, water: () => -Infinity, walls: () => new Float32Array(0), solids: () => [], bins: NO_BINS, clear: () => 1 }) as unknown as City;
 const behind = (top?: (x: number, z: number) => number) => { const c = city(top), car = new DrivenCar(c, () => {}), eye = new Eye(c); car.fit({ long: 4.5, wide: 1.8, high: 1.45, wheels: [[-0.75, 0.32, 1.35, 1], [0.75, 0.32, 1.35, 1], [-0.75, 0.32, -1.35, 0], [0.75, 0.32, -1.35, 0]] }); car.place(0, 0, 0); eye.begin(car); return { car, eye }; };
 
 test('a plain pad has its buttons where they are on it, and one the page does not know is left alone', () => {

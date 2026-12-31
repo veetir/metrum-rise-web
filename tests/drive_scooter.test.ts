@@ -5,10 +5,11 @@ import type { City, Near } from '../src/drive/city.ts';
 import { EScooter, TOP, type Asked } from '../src/drive/e_scooter.ts';
 import { TUMBLE } from '../src/drive/scooter_fall.ts';
 import { Tools } from '../src/drive/tools.ts';
+import { NO_BINS } from './flat.ts';
 
 interface Made { top: (x: number, z: number) => number; water: (x: number, z: number) => number; walls: number[]; half: number; kind: string; trees: number }
 const start = (m: Partial<Made> = {}) => {
-  const city = { half: m.half ?? 2000, height: m.top ?? (() => 0), ground: () => m.kind ?? 'road', trees: () => m.trees ?? 0, water: m.water ?? (() => -Infinity), walls: () => new Float32Array(m.walls ?? []), solids: () => [], clear: () => 1 } as unknown as City;
+  const city = { half: m.half ?? 2000, height: m.top ?? (() => 0), ground: () => m.kind ?? 'road', trees: () => m.trees ?? 0, water: m.water ?? (() => -Infinity), walls: () => new Float32Array(m.walls ?? []), solids: () => [], bins: NO_BINS, clear: () => 1 } as unknown as City;
   const heard: [string, number][] = [], s = new EScooter(city, (what, by) => heard.push([what, by])); s.begin(0, 0, 0, 0); return { s, heard };
 };
 const go = (s: EScooter, seconds: number, a: Partial<Asked> = {}, rate = 60, cars: Near[] = []) => { const asked = { pedal: 0, turn: 0, lean: 0, hand: false, boost: false, hop: false, ...a }; for (let i = 0; i < Math.round(seconds * rate); i++) s.advance(1 / rate, asked, cars); };

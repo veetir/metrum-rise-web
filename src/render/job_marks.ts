@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** What a job draws in the city: the way on the road, the lit kerb to stop at, the people of the job and the full bins. */
+/** What a job draws in the city: the way on the road, the lit kerb to stop at, the people of the job and marks over the full bins. */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, attribute, clamp, cos, exp, float, fract, fwidth, max, mix, positionGeometry, sin, smoothstep, uniform, varying, vec2, vec3 } from 'three/tsl';
-import type { Bay, Jobs, Person } from '../drive/jobs';
+import type { Bay, FullBins, Jobs, Person } from '../drive/jobs';
 import { ROOM, type Way } from '../drive/way';
 import type { Warm } from './buildings';
 import { CrewView, stand } from './crew_view';
 import type { Figure } from './figure';
-import { daylight, hazed, lit, sunlight, time, type F, type V2, type V3 } from './light';
+import { daylight, time, type F, type V2, type V3 } from './light';
 import { Rows } from './rows';
 import { lifted, square, type Shades } from './shades';
 
@@ -73,53 +72,34 @@ class Bays {
   done(): void { this.rows.done(); }
 }
 
-/** Full bins by the way: the small ones, green or brown, and the large ones. */
-export class Bins {
+/** A yellow gem over each place with full bins. */
+class Gems {
   readonly mesh: THREE.Mesh; private readonly rows: Rows;
-  private constructor(geometry: THREE.InstancedBufferGeometry) {
-    const m = new THREE.MeshBasicNodeMaterial(), place = attribute<'vec4'>('place', 'vec4'), look = attribute<'vec4'>('look', 'vec4'), c = cos(place.w), s = sin(place.w), hinge = attribute<'vec3'>('hinge', 'vec3'), about = (v: V3, angle: F): V3 => { const ca = cos(angle), sa = sin(angle); return vec3(v.x, v.y.mul(ca).sub(v.z.mul(sa)), v.y.mul(sa).add(v.z.mul(ca))) as V3; };
-    // The lid falls open about its hinge, the whole bin is tipped about its foot and then turned.
-    const lid = look.z.mul(hinge.z).negate() as F, axis = vec3(0, hinge.xy), turned = (v: V3): V3 => { const p = about(v, look.y as F); return vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s))) as V3; };
-    const at = turned(about(positionGeometry.sub(axis) as unknown as V3, lid).add(axis) as V3).add(place.xyz) as V3; m.positionNode = at; const own = varying(attribute<'vec4'>('paint', 'vec4')), normal = varying(turned(about(attribute<'vec3'>('normal', 'vec3') as unknown as V3, lid))), brown = varying(look.x);
-    const seen = varying(at) as unknown as V3; m.colorNode = hazed(lit(mix(own.xyz, vec3(0.155, 0.075, 0.035), brown.mul(own.w)) as V3, normal.normalize() as V3, sunlight(seen)), seen);
-    this.mesh = new THREE.Mesh(geometry, m); this.rows = new Rows(this.mesh, ['place', 'look'], 160);
+  constructor() {
+    const octahedron = new THREE.OctahedronGeometry(1).scale(0.22, 0.31, 0.22), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', octahedron.getAttribute('position'));
+    const m = new THREE.MeshBasicNodeMaterial(), place = attribute<'vec4'>('place', 'vec4'), turn = time.mul(2), c = cos(turn), s = sin(turn), p = positionGeometry; m.colorNode = glows(ink(YELLOW)).mul(1.3);
+    m.positionNode = vec3(p.x.mul(c).add(p.z.mul(s)), p.y.add(sin(time.mul(4)).mul(0.12)), p.z.mul(c).sub(p.x.mul(s))).add(place.xyz); this.mesh = new THREE.Mesh(g, m); this.rows = new Rows(this.mesh, ['place'], 16);
   }
-  static small(): Promise<Bins> { return Bins.load('bin_240', [1, -0.374]); }
-  static large(): Promise<Bins> { return Bins.load('bin_660', [1.105, -0.385]); }
-  private static async load(name: string, axis: readonly [number, number]): Promise<Bins> {
-    const { scene } = await new GLTFLoader().loadAsync(`/models/bins/${name}.glb`), at: number[] = [], normal: number[] = [], paint: number[] = [], hinge: number[] = [], v = new THREE.Vector3(); scene.updateMatrixWorld(true);
-    scene.traverse(o => {
-      if (!(o instanceof THREE.Mesh)) return; const g = (o.geometry as THREE.BufferGeometry).toNonIndexed(), p = g.getAttribute('position'), n = g.getAttribute('normal'), { color } = o.material as THREE.MeshStandardMaterial, green = color.g > color.r * 1.2 ? 1 : 0; let lid = 0; for (let k: THREE.Object3D | null = o; k; k = k.parent) if (/_lid/.test(k.name)) lid = 1;
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); at.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).transformDirection(o.matrixWorld); normal.push(v.x, v.y, v.z); paint.push(color.r, color.g, color.b, green); hinge.push(...axis, lid); }
-    });
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('paint', new THREE.Float32BufferAttribute(paint, 4)); g.setAttribute('hinge', new THREE.Float32BufferAttribute(hinge, 3)); return new Bins(g);
-  }
-  add(x: number, y: number, z: number, yaw: number, brown: boolean, tip = 0, lid = 0): void { const { rows } = this, i = rows.next(), a = rows.array; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = yaw; a[i + 4] = brown ? 1 : 0; a[i + 5] = tip; a[i + 6] = lid; a[i + 7] = 0; }
+  /** Over the middle of the bins there, and higher over a shed. */
+  add({ bins, shed }: FullBins): void { let x = 0, y = 0, z = 0; for (const b of bins) { const at = b.fall ?? b.at; x += at[0]; y += at[1]; z += at[2]; } const { rows } = this, i = rows.next(), a = rows.array, n = bins.length; a[i] = x / n; a[i + 1] = y / n + (shed ? 4.1 : 2); a[i + 2] = z / n; a[i + 3] = 0; }
   done(): void { this.rows.done(); }
 }
 
-/** A bin with its shade. */
-export function putBin(small: Bins, large: Bins, shades: Shades, kind: number, x: number, y: number, z: number, yaw: number, tip: number, lid: number): void {
-  const big = kind === 2; (big ? large : small).add(x, y, z, yaw, kind === 1, tip, lid); shades.add(x, y, z, yaw, big ? 1.26 : 0.58, big ? 1.12 : 1.02, big ? 0.77 : 0.72, 0, 1 - Math.min(Math.abs(tip), 1), -1, 1, 0.16);
-}
-
 export class JobMarks {
-  readonly group = new THREE.Group(); private readonly ribbon = new Ribbon(); private readonly bays = new Bays(); private readonly mark: THREE.Mesh; private readonly figures: readonly Figure[]; private readonly small: Bins; private readonly large: Bins; private readonly shades: Shades; private seconds = 0; readonly crew: CrewView;
-  private constructor(figures: readonly Figure[], small: Bins, large: Bins, shades: Shades, crew: CrewView) {
-    this.crew = crew; this.figures = figures; this.small = small; this.large = large; this.shades = shades;
+  readonly group = new THREE.Group(); private readonly ribbon = new Ribbon(); private readonly bays = new Bays(); private readonly mark: THREE.Mesh; private readonly figures: readonly Figure[]; private readonly gems = new Gems(); private readonly shades: Shades; private seconds = 0; readonly crew: CrewView;
+  private constructor(figures: readonly Figure[], shades: Shades, crew: CrewView) {
+    this.crew = crew; this.figures = figures; this.shades = shades;
     const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = glows(ink(YELLOW)).mul(1.3); this.mark = new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.22, 0.31, 0.22), m); this.mark.visible = false;
-    this.group.add(crew.group, this.ribbon.mesh, this.bays.mesh, this.mark, small.mesh, large.mesh);
+    this.group.add(crew.group, this.ribbon.mesh, this.bays.mesh, this.mark, this.gems.mesh);
   }
   /** A man and a woman of their own are `figures`. */
-  static async load(figures: readonly Figure[], shades: Shades): Promise<JobMarks> { return new JobMarks(figures, await Bins.small(), await Bins.large(), shades, await CrewView.load(shades)); }
+  static async load(figures: readonly Figure[], shades: Shades): Promise<JobMarks> { return new JobMarks(figures, shades, await CrewView.load(shades)); }
   async ready(warm: Warm): Promise<void> { await this.crew.ready(warm); for (const o of this.group.children.slice(1) as THREE.Mesh[]) { const { visible } = o, g = o.geometry instanceof THREE.InstancedBufferGeometry ? o.geometry : undefined; if (g) g.instanceCount = 1; o.visible = true; await warm.mesh(o); o.visible = visible; if (g) g.instanceCount = 0; } }
 
   /** Draws a job as it stands now. */
   show(seconds: number, jobs: Jobs, city: Heights, eye: { x: number; z: number }): void {
-    this.seconds += seconds; const { small, large, bays, shades } = this; this.ribbon.show(jobs.way); bays.add(jobs.bay, city); for (const k of jobs.kerbs) bays.add(k, city); bays.done(); this.mark.visible = false;
-    for (const f of jobs.full) for (const b of f.bins) if (b.kind < 3 && !jobs.helper.holds(b)) putBin(small, large, shades, b.kind, b.at[0], b.at[1], b.at[2], b.yaw, 0, 0);
-    for (const of of [jobs.helper.held, jobs.helper.left]) for (const b of of) putBin(small, large, shades, b.kind, b.x, b.y, b.z, b.yaw, b.tip, b.lid);
-    small.done(); large.done();
+    this.seconds += seconds; const { bays, gems } = this; this.ribbon.show(jobs.way); bays.add(jobs.bay, city); for (const k of jobs.kerbs) bays.add(k, city); bays.done(); this.mark.visible = false;
+    if (!jobs.laden) for (const f of jobs.full) if (f.bins.length) gems.add(f); gems.done();
     for (let i = 0; i < jobs.people.length; i++) this.person(seconds, jobs.people[i]!, this.figures[i]!, eye);
     this.crew.show(seconds, jobs, (x, z) => Math.hypot(x - eye.x, z - eye.z) < SEEN);
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** All that the player's vehicles and the person on foot ask of the city. One file fills it from the world; nothing else here knows of roads, buildings or traffic. */
 import type { Bay } from './wash.ts';
+import type { Yard } from './yard_bins.ts';
 
 /** What lies under a wheel or a foot; a forest's name is that of its soil, in the open too. */
 export type Ground = 'road' | 'gravel' | 'yard' | 'verge' | 'kept_lawn' | 'lawn' | 'meadow' | 'beach' | 'clearcut' | 'mesic_forest' | 'herb_rich_forest' | 'dry_heath_forest'
@@ -8,7 +9,7 @@ export type Ground = 'road' | 'gravel' | 'yard' | 'verge' | 'kept_lawn' | 'lawn'
 
 /** Something that does not give way: a circle without `points`, else the outline x, z after x, z. */
 export interface Solid {
-  made: 'wood' | 'rock' | 'hedge' | 'fence' | 'metal' | 'wall' | 'pole' | 'sign';
+  made: 'wood' | 'rock' | 'hedge' | 'fence' | 'metal' | 'wall' | 'pole' | 'sign' | 'bin';
   x: number; z: number; /** Metres from the middle to the farthest of it. */ reach: number; /** The ground it stands on. */ y: number;
   points: Float32Array | undefined; /** Height of a tree, 0 for all else. */ tall: number;
 }
@@ -45,6 +46,8 @@ export interface City {
   road(x: number, z: number, reach: number): { x: number; z: number; dx: number; dz: number; wide: number } | undefined;
   /** Reads what stands around a place ahead of need, a little in each call. */
   ready(x: number, z: number): void;
+  /** The garbage bins in the yards. */
+  readonly bins: Yard;
   /** The nearest car wash whose bay is within `reach`. */
   wash(x: number, z: number, reach: number): Bay | undefined;
   /** Where the player and what they left standing are; the traffic waits for them. */

@@ -58,6 +58,7 @@ export class Ears extends Loops {
     else if (what === 'kerb') this.play(by > 8 ? 'kerb_firm' : 'kerb_soft', clamp((by - 4) / 12 * 0.5 + 0.5, 0.15, 1));
     else if (by <= 0.8) return;
     else if (what === 'sign') this.struck('sign', by, 2);
+    else if (what === 'bin') this.play('knock', clamp(by / CRASH, 0.5, 1));
     else if (what === 'hedge') this.play('hedge', clamp(by / 10, 0.25, 1));
     else if (what === 'fence') { if (this.fence <= 0) this.struck('fence', by, 2); this.fence = FENCE_REST; }
     else if (what === 'hit_metal' || what === 'hit_heavy') {
