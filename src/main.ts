@@ -71,8 +71,9 @@ import { waterBy, type Berth } from './play/berth';
 import { Scooter } from './play/scooter';
 import { Drive } from './drive/drive';
 import { Duty } from './drive/duty';
-import { JobMarks } from './render/job_marks';
+import { glows, JobMarks } from './render/job_marks';
 import { GarbageBins } from './render/garbage_bins';
+import { StuckRings } from './render/stuck_rings';
 import { YardBins } from './drive/yard_bins.ts';
 import { Town } from './drive/town';
 import { DrivenView, isDetailed } from './render/driven';
@@ -307,7 +308,7 @@ async function start(): Promise<void> {
   const models = [...cars.models.filter(m => m.make.share), ...await loadSpecials()].filter(isDetailed), driven = new DrivenView(models, shades), kick = await EScooterView.load(shades), yard = new YardBins((...question) => sim.ask(...question)), binned = await GarbageBins.load(shades), ways = new Town(world, city, here, cars.moves, cars.models.map(m => m.make), yard), helicopter = await HelicopterView.load({ dry: (x, z) => ways.sand(x, z), level: (x, z) => ways.height(x, z, Infinity) }, shades), towns = new TownSounds(sound, cars.models.map(m => m.make.high > 3), (x, y, z) => stepSound(ways, x, y, z)), marks = await JobMarks.load(await Figure.all(scene, warm), shades), duty = new Duty(sim, ways, marks, sound), drive = new Drive(ways, models, driven, sound, renderer.domElement, await Figure.all(scene, warm), shades, helicopter, kick, duty, () => sites.mouths(), () => mode('city'), () => begin()); const wheels = new MarksView(drive.traces.marks); const litter = new Litter(city, world); ways.moved = area => { litter.change(area); yard.changed(area); }; const washing = new WashView(buildings); scene.add(litter.group, binned.group, washing.group, wheels.mesh, marks.group, driven.group, helicopter.group, kick.group); await helicopter.ready(warm); await driven.ready(renderer); await marks.ready(warm); await binned.ready(warm); await kick.ready(warm); await ride.ready(warm); await warm.mesh(wheels.mesh);
   const wheel = new Wheel({ weather: () => sim.now?.sky.chosen ?? -1, choose: w => { sim.order(...(w < 0 ? ['weather_automatic'] as const : ['weather_choose', w] as const)).catch((why: unknown) => console.error(why)); }, busy: () => front.up || loading.up || doing !== 'city' || document.getElementById('types') !== null });
   const work = new CityWork(ways, cars.models.map(m => m.make.name), (x, z, reach, most) => sim.ask('job_bins', x, z, reach, most), () => city.buildings.some(b => b.type === 'katuvarikko')), crew = await CityCrew.load(shades); scene.add(crew.object); await crew.ready(warm);
-  const helpers = [duty.jobs.helper, work.helper];
+  const helpers = [duty.jobs.helper, work.helper], rings = new StuckRings(glows); scene.add(rings.group); await warm.mesh(rings.mesh);
   const splash = new Splash((x, z) => ways.road(x, z, 0.5), (id, level) => sound.play(id, level)); scene.add(splash.group);
   type Mode = 'city' | 'fly' | 'ride' | 'drive_on';
   let doing: Mode = 'fly';
@@ -322,7 +323,7 @@ async function start(): Promise<void> {
     const button = element('phone-open'), take = (deed: Deed) => { const at = itemFor(deed); if (at) { phone!.close(); mode('city'); menu.use(...at); } };
     const wheel = (name: string) => { const { x, z } = over.pivot, { yaw } = over; mode('drive_on'); if (drive.take(name, x, z, yaw)) { document.body.classList.remove('placing'); return undefined; } mode('city'); return 'There is no road to drive on'; };
     phone = new Phone({
-      news: async () => newsOf(await line.ask('get_city_news')), look: at => { mode('city'); over.goTo(at.x, at.z, 60); },
+      news: async () => { const told = await line.ask('get_city_news'); rings.show(told.jams, told.stranded.junctions); return newsOf(told); }, look: at => { mode('city'); over.goTo(at.x, at.z, 60); },
       can: deed => deed === 'open_economy' || deed in WHEELS || itemFor(deed) !== undefined, act: async deed => { const name = WHEELS[deed]; if (name) return wheel(name); if (deed === 'open_economy') line.economy(); else take(deed); return undefined; },
       economy: line.economy, tellOfDead: on => { line.order('set_player_is_told_of_dead', on).catch((why: unknown) => console.error(why)); }, buzz: () => sound.play('ui.phone'),
       mayRing: () => !front.up && doing === 'city' && clock.speed <= RINGS_TO, light: on => button.classList.toggle('news', on),
@@ -454,7 +455,7 @@ async function start(): Promise<void> {
     cover.group.visible = !legend.open; cover.follow(camera); rock.follow(camera); buildings.follow(camera.position, margin); things.follow(camera.position, margin); cut.follow(camera.position); sites.step(camera.position, sim.hours, seconds, running); trial.follow(camera.position); lake.follow(camera);
     if (margin > 1) lake.mesh.visible = true;
     cars.follow(camera, sim.cars, sim.share, seconds, running); people.follow(camera, sim.people, sim.share, seconds); { const by = drive.on ? drive.at : undefined, { x, z } = by ?? over.pivot, at = camera.position, goes = running ? seconds : 0; work.collect(goes, cars.moves, at.x, at.y, at.z, !drive.on); crew.show(goes, work); yard.step(seconds, at.x, at.y, at.z, at.y - world.ground(at.x, at.z)); binned.show(at, yard, helpers); shades.done(); wheels.draw(); work.sweep(goes, cars.moves, drive.traces.swept, time.value); dirt.value = work.dirt; showSwept(drive.traces.swept, x, z); showPressed(drive.plants); if (drive.sand.follow(seconds, x, z, sim.hours / 24)) showSand(drive.sand.rows); washing.follow(drive.wash); litter.follow(seconds, camera.position, by, drive.car.heading, paused); }
-    signs.follow(doing === 'city' && !front.up && !menu.holds && !fields.on, seconds, eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, light.height);
+    rings.group.visible = doing === 'city' && !front.up; signs.follow(doing === 'city' && !front.up && !menu.holds && !fields.on, seconds, eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, light.height);
     lit.step(seconds, light.height, camera); renderer.render(scene, camera);
   };
   const { queue } = (renderer.backend as unknown as { device: GPUDevice }).device;
@@ -533,7 +534,7 @@ async function start(): Promise<void> {
     camera.position.copy(was); fresh = true; draw(0); await drawn();
     loading.done(); before = since = performance.now(); renderer.setAnimationLoop(tick);
   }
-  Object.assign(window, { game: { low, smoke, signs, work, yard, binned, cover, rock, sound, shadows, setHour: (h: number, all = true) => { clock.hour = h; fresh = all; }, sun: () => light.height, measure, draw, fly, views, camera, scene, renderer, over, builder, shaper, planter, zoner, fields, trees, buildings, menu, world, sim, city, clock, weather, live: follow, scooter, ride, wake, wheel, tape, front, connect, drive, mode, towns, placer, litter, lit } });
+  Object.assign(window, { game: { low, smoke, signs, work, yard, binned, rings, cover, rock, sound, shadows, setHour: (h: number, all = true) => { clock.hour = h; fresh = all; }, sun: () => light.height, measure, draw, fly, views, camera, scene, renderer, over, builder, shaper, planter, zoner, fields, trees, buildings, menu, world, sim, city, clock, weather, live: follow, scooter, ride, wake, wheel, tape, front, connect, drive, mode, towns, placer, litter, lit } });
 }
 addEventListener('error', e => { if (loading.up) report(e.message); });
 addEventListener('unhandledrejection', e => { if (loading.up) report(e.reason); });

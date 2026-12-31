@@ -13,7 +13,7 @@ import { lifted, square, type Shades } from './shades';
 
 const ACCENT = new THREE.Color(0x61cce0), YELLOW = new THREE.Color(0xffce05), ink = (c: THREE.Color) => vec3(c.r, c.g, c.b) as V3;
 /** How bright paint of light is: as bright as the day, and still seen at night. */
-const glows = (colour: V3): V3 => colour.mul(daylight.mul(0.75).add(0.10)) as V3;
+export const glows = (colour: V3): V3 => colour.mul(daylight.mul(0.75).add(0.10)) as V3;
 /** The way: half its width, over the ground, how far apart its arrows are and how fast they run; metres of it that are drawn. */
 const HALF = 0.85, OVER = 0.14, ARROW = 5, RUNS = 6, DRAWN = 180;
 /** Half a lit kerb along and across; the checks of the finish line. */
