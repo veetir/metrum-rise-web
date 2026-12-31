@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#drive{position:fixed;inset:0;pointer-events:none;font:600 15px/20px Menu,sans-serif;color:#fff}
+#drive .gauge{position:absolute;right:16px;bottom:12px}
+#drive .cars{position:absolute;left:16px;top:62px;padding:8px;background:#2a3032;color:#edf0ed;box-shadow:0 2px 4px #0000004d;pointer-events:auto}
+#drive [hidden]{display:none!important}
+#drive .cars>button{display:block;width:100%;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer}
+#drive .cars>button:hover{background:#ffffff14}
+#drive .cars>button[aria-pressed=true]{background:#15191b;box-shadow:inset 3px 0 #61cce0}
+#drive .paints{display:grid;grid-template-columns:repeat(8,30px);gap:4px;margin:8px 0 0}
+#drive .paints button{width:30px;height:30px;border:1px solid #ffffff59;padding:0;cursor:pointer}
+#drive .paints button[aria-pressed=true]{border:4px solid #fff}
+body.placing canvas{cursor:crosshair}
+#drive>.line{display:block;position:absolute;left:0;right:0;bottom:20%;text-align:center;font-size:17px;text-shadow:0 1px 4px #000c}
+#drive .job{position:absolute;inset:0}
+#drive .job img{width:22px;height:22px}
+#drive .to{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:26px;padding:10px 22px;border-radius:15px;background:rgb(18 18 18/.72);white-space:nowrap}
+#drive .to b{display:block;font-weight:400;font-size:16px;color:#ccc}#drive .to .words span{display:block;font-size:22px;line-height:27px}
+#drive .to strong{font-size:24px;line-height:30px}#drive .to strong:empty{display:none}
+#drive .money>div:first-child{display:flex;align-items:center;gap:7px}#drive .money em{font-style:normal;font-size:20px;color:#ffce05}#drive .money em:empty{display:none}
+#drive .bar{height:4px;border-radius:2px;background:#ffffff33;overflow:hidden}#drive .bar i{display:block;height:100%;background:#ffce05}
+#drive .health{height:7px;margin:4px 0 2px;border-radius:4px}#drive .health i{background:#e0483f}
+#drive .truck{position:absolute;left:50%;top:92px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:15px;background:rgb(18 18 18/.72)}#drive .truck .bar{width:180px;height:10px;border-radius:5px}#drive .truck .bar i{background:#61cce0}#drive .to[hidden]+.truck{top:12px}
+#drive .sum{position:absolute;right:16px;top:12px;display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:15px;background:rgb(18 18 18/.72);font-size:20px}
+#drive .pop{position:absolute;left:0;right:0;top:27%;text-align:center;text-shadow:0 2px 6px #000c;font-size:24px;line-height:30px}#drive .pop b{display:inline-flex;align-items:center;gap:10px;font-size:52px;line-height:58px;color:#ffce05}#drive .pop img{width:46px;height:46px}

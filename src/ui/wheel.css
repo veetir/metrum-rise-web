@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#wheel{--dark:#2a3032;--dark-chosen:#15191b;--dark-ink:#edf0ed;--dim:#a9b3b5;--accent:#61cce0;position:fixed;inset:0;z-index:6;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+#wheel[hidden]{display:none}
+#wheel svg{overflow:visible;filter:drop-shadow(0 2px 4px #0000004d)}
+#wheel .slice>path{fill:var(--dark);fill-opacity:.95}
+#wheel .slice[aria-pressed=true]>path{fill:var(--dark-chosen)}
+#wheel .slice.hot>path{fill:#40494c}
+#wheel .slice .edge{fill:none;stroke:none}
+#wheel .slice[aria-pressed=true] .edge{stroke:var(--accent);stroke-width:4}
+#wheel text{font:600 14.5px Menu,sans-serif;fill:var(--dark-ink);text-anchor:middle}
+#wheel .big{font-size:20px}
+#wheel .hour{font-weight:400;font-size:13px;fill:var(--dim)}
+#wheel .key{font-size:11px;fill:#15191b}
+#wheel .cap{fill:#edf0ed}
+#wheel .hub{fill:var(--dark-chosen)}

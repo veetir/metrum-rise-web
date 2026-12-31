@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The economy window. Colours, bar and buttons are the menu's; sizes are before its scale. */
+#economy{--label:#1d5a66;--faint:#15191b2b;--a:#2f62b5;--b:#a87400;--c:#b0457a;--warn:#ffd20a;position:fixed;width:960px;z-index:1;background:var(--sheet);box-shadow:0 2px 6px #00000059;font:400 16px/22px Menu,sans-serif}
+.night #economy{--label:#8ccad4;--faint:#ffffff2b;--a:#5d8fd6;--b:#b98f1f;--c:#cf6f98}
+#economy *{box-sizing:border-box}
+#economy .bar{padding:0;cursor:move;touch-action:none}.night #economy .bar{border-bottom:1px solid var(--rule)}
+#economy .tabs{display:flex}
+#economy .tabs button{min-width:96px;padding:8px 12px 9px;font:600 15px/19px Menu,sans-serif;text-align:center}
+#economy .bar img{margin:0 auto 4px}
+#economy .cross{margin-left:auto;width:44px;height:44px;display:grid;place-items:center}#economy .cross .icon{width:14px;height:14px}
+#economy .sheet{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+#economy .page{padding-bottom:6px}
+#economy b{font-weight:600}
+#economy .small{display:block;color:var(--label);font-size:15px;line-height:20px;font-weight:400}
+#economy .head{display:flex;align-items:flex-end;gap:36px;padding:13px 18px 12px}
+#economy .figure b{display:block;font-weight:700;white-space:nowrap}#economy .big{font-size:34px;line-height:38px}#economy .mid{font-size:20px;line-height:26px}
+#economy .segments{margin-left:auto;align-self:center;display:flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+#economy .segments button{height:32px;padding:0 13px;font-weight:600;white-space:nowrap}#economy .segments button+button{border-left:1px solid var(--rule)}
+#economy .segments button:hover:not([aria-pressed=true]){background:var(--hover)}#economy .segments [aria-pressed=true]{background:var(--chosen);color:var(--on)}
+
+#economy .graph{border-top:1px solid var(--rule);padding:10px 18px 8px}#economy .graph.bare{border:0}
+#economy .key{display:flex;gap:18px;margin-bottom:4px}
+#economy .swatch{display:flex;align-items:center;gap:7px;font-size:15px;line-height:20px}#economy .swatch i{width:11px;height:11px}#economy .figure .swatch{color:var(--label)}
+#economy .chart{position:relative}#economy .chart:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#economy svg{display:block;width:100%;overflow:visible}#economy svg text{fill:var(--ink);font-size:15px}
+#economy .lit{fill:var(--hover)}#economy .rule{fill:var(--rule)}#economy .zero{fill:var(--ink)}
+#economy path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}#economy circle{fill:var(--ink);stroke:var(--sheet);stroke-width:2}
+#economy .told{position:absolute;top:0;min-width:140px;padding:6px 11px 7px;background:var(--dark-chosen);color:var(--dark-ink);box-shadow:0 2px 6px #00000059;font-size:15px;line-height:21px;white-space:nowrap;pointer-events:none}
+#economy .told div{display:flex;justify-content:space-between;gap:18px}
+
+#economy .two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}#economy .two.first{border:0}#economy .two>div{min-width:0}#economy .two>div+div{border-left:1px solid var(--rule)}
+#economy h2{margin:0;padding:7px 18px 6px;font-size:18px;line-height:24px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;white-space:pre}#economy h2 .small{font-weight:700}
+#economy .row{position:relative;display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding:4px 18px;color:var(--label)}#economy .row b{color:var(--ink)}
+#economy .barred{padding-bottom:9px}#economy .barred .meter{position:absolute;left:18px;right:18px;bottom:4px}
+#economy .meter{height:3px;background:var(--faint)}#economy .meter i{display:block;height:100%;background:var(--ink)}
+#economy .under{border:0;padding:0 18px 2px 34px;font-size:15px;line-height:20px}#economy .under b{font-weight:400}#economy .under:last-child{padding-bottom:5px}
+#economy .wide{padding:0 18px 10px}#economy .wide .meter{margin:2px 0 1px}
+
+#economy .policies{display:grid;grid-template-columns:1fr 92px minmax(62px,max-content) minmax(68px,max-content);column-gap:10px}
+#economy .policy{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;height:37px;padding:0 18px;border-top:1px solid var(--rule);color:var(--label);cursor:pointer;white-space:nowrap}
+#economy .policy>:nth-child(n+3){color:var(--ink);text-align:right}#economy .name{display:flex;align-items:center;gap:8px}#economy .name .icon{width:18px;height:18px}
+#economy .policy:hover{background:var(--hover)}#economy .policy.on{background:var(--chosen);color:var(--on);--ink:var(--on);--housing:var(--on);--commercial:var(--on);--industrial:var(--on);--faint:#8a939199}
+#economy .chosen{border-top:1px solid var(--rule);padding:9px 18px 0}
+#economy input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;margin:0;background:none;cursor:pointer;touch-action:none}
+#economy input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#economy input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--ink) var(--filled),var(--faint) var(--filled))}
+#economy input::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:18px;margin-top:-7.5px;border-radius:2px;background:var(--ink)}
+#economy input::-moz-range-track{height:3px;background:var(--faint)}#economy input::-moz-range-progress{height:3px;background:var(--ink)}#economy input::-moz-range-thumb{width:10px;height:18px;border:0;border-radius:2px;background:var(--ink)}
+
+#economy .ages{display:flex;gap:2px;height:20px;margin:0 18px 10px;background:var(--faint)}#economy .ages i{flex-basis:0}
+#economy .groups{display:grid;grid-template-columns:repeat(3,1fr);padding:0 18px 13px}#economy .felt{padding-top:12px;margin-bottom:4px;border-top:1px solid var(--rule)}
+#economy .warning{display:block;background:var(--warn);color:#15191b;font-weight:600;padding:6px 18px;border-top:1px solid var(--rule)}
+#economy .work{border-top:1px solid var(--rule)}
+#economy table{width:100%;border-collapse:collapse;table-layout:fixed;border-top:1px solid var(--rule)}
+#economy :is(th,td){padding:5px 18px;text-align:right;font-weight:600}#economy th{color:var(--label);font-weight:400}#economy :is(th,td):first-child{text-align:left}#economy tr+tr>*{border-top:1px solid var(--rule)}
+#economy .all>*{color:var(--ink);font-weight:700}#economy .warned{background:var(--warn);color:#15191b}
+#economy .said{position:absolute;left:0;right:0;bottom:0;padding:6px 18px;background:#b3202c;color:#fff;font-weight:600}

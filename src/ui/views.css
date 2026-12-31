@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The legend of a map view, under the top bar. */
+#views{position:fixed;left:12px;top:52px;width:264px;background:#2a3032;color:#edf0ed;box-shadow:0 2px 4px #0000004d;font:600 15px/20px Menu,sans-serif;user-select:none;-webkit-user-select:none}
+#views[hidden]{display:none}#views .tabs{display:flex}
+#views button{flex:1;height:34px;border:0;padding:0;font:inherit;color:inherit;background:none;cursor:pointer}#views button:hover:not([aria-pressed=true]){background:#ffffff14}
+#views button[aria-pressed=true]{background:#61cce0;color:#15191b}#views button:focus-visible{outline:2px solid #61cce0;outline-offset:-2px}
+#views .levels{height:14px;margin:12px 12px 5px}#views .words{display:flex;margin:0 12px 10px}#views .words span{flex:0 1 0;white-space:nowrap}
+.handheld #views{left:calc(env(safe-area-inset-left) + 8px);top:56px}.handheld #views button{height:42px}

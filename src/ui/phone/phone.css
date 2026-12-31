@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+:is(#phone,#jobs){position:fixed;--h:560px;left:30px;bottom:calc(-40px - var(--h));width:330px;height:var(--h);box-sizing:border-box;border:9px solid #08080a;border-radius:40px;background:#1a1c21;color:#fff;font:400 18px/24px Menu,sans-serif;z-index:1;overflow:hidden;user-select:none;-webkit-user-select:none;transition:bottom .3s cubic-bezier(.2,.8,.3,1),visibility 0s .3s;visibility:hidden}
+:is(#phone,#jobs)[data-at=up]{bottom:26px;visibility:visible;transition-delay:0s}
+:is(#phone,#jobs)[data-at=peek]{bottom:calc(158px - var(--h));visibility:visible;transition-delay:0s;cursor:pointer;animation:buzz .18s .02s,buzz .18s .34s}:is(#phone,#jobs)[data-at=peek].asks{bottom:calc(274px - var(--h))}
+@keyframes buzz{0%,50%,100%{transform:none}25%,75%{transform:rotate(.5deg)}12%,62%{transform:rotate(-.5deg)}}
+@media (prefers-reduced-motion:reduce){:is(#phone,#jobs){transition:none;animation:none!important}}
+:is(#phone,#jobs) *{box-sizing:border-box}:is(#phone,#jobs) [hidden]{display:none!important}
+:is(#phone,#jobs)::before{content:'';position:absolute;left:122px;top:9px;width:68px;height:18px;border-radius:9px;background:#08080a}
+:is(#phone,#jobs) button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;text-align:left;cursor:pointer}
+:is(#phone,#jobs) button:focus-visible{outline:2px solid #61cce0;outline-offset:-2px}
+:is(#phone,#jobs) .shut{display:none!important}
+:is(#phone,#jobs) .icon{display:block;width:24px;height:24px;flex:none}
+:is(#phone,#jobs) header{position:absolute;left:8px;right:8px;top:32px;height:44px;display:flex;align-items:center;gap:4px}
+:is(#phone,#jobs) h1{flex:1;min-width:0;font:400 26px/36px Menu,sans-serif;margin:0 0 0 12px}:is(#phone,#jobs) .back:not([hidden])+h1{margin-left:0}:is(#phone,#jobs) h1.told{font-size:19px;line-height:21px}:is(#phone,#jobs) h1 small{display:block;font-size:15px;line-height:20px;color:#b8b8b8}
+:is(#phone,#jobs) header button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}:is(#phone,#jobs) header button:hover{background:#ffffff1a}:is(#phone,#jobs) .back{width:40px!important}:is(#phone,#jobs) .bell.off{color:#b8b8b8}
+:is(#phone,#jobs) .page{position:absolute;left:8px;right:8px;top:79px;bottom:74px;overflow-y:auto;scrollbar-width:none;border-radius:16px}
+:is(#phone,#jobs) .row{display:flex;align-items:center;gap:11px;width:100%;padding:0 11px!important;border-radius:16px;text-align:left}
+:is(#phone,#jobs) .thing{margin-bottom:6px}:is(#phone,#jobs) .thing .row{height:76px}:is(#phone,#jobs) .row:hover{background:#ffffff0d}:is(#phone,#jobs) .row[aria-expanded=true]{background:#ffffff1a}
+:is(#phone,#jobs) .badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--tint)}:is(#phone,#jobs) .badge img{width:28px;height:28px}:is(#phone,#jobs) .muted .badge{background:#6e6e6e}:is(#phone,#jobs) .muted b{color:#b8b8b8}
+:is(#phone,#jobs) .words{flex:1;min-width:0;color:#b8b8b8;font-size:15px;line-height:20px}:is(#phone,#jobs) .words>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#phone,#jobs) .words b{font-weight:400;font-size:19px;line-height:23px;color:#fff}:is(#phone,#jobs) .words small{font-size:13px;line-height:16px}
+:is(#phone,#jobs) .deeds{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+:is(#phone,#jobs) .deeds button{flex:1;height:50px;border-radius:14px;background:#ffffff1a;text-align:center;font-size:16px;white-space:nowrap}:is(#phone,#jobs) .deeds button:hover{background:#ffffff29}
+:is(#phone,#jobs) .deeds .do{background:#61cce0;color:#08080a;flex:1 1 0;min-width:0}:is(#phone,#jobs) .deeds:not(.asks) .do+button{flex:0 0 78px}:is(#phone,#jobs) .deeds .do:hover{background:#61cce0d9}:is(#phone,#jobs) .asks .do{flex-basis:100%}
+:is(#phone,#jobs) .none{padding:14px 12px;color:#b8b8b8}
+:is(#phone,#jobs) .card{background:#ffffff12;margin-bottom:8px}:is(#phone,#jobs) .card.row:hover{background:#ffffff1f}
+:is(#phone,#jobs) .money{height:108px;margin-bottom:10px}:is(#phone,#jobs) .money>img{width:46px}:is(#phone,#jobs) .money strong{display:block;font-weight:400;font-size:28px;line-height:32px;color:#fff}:is(#phone,#jobs) .money .words>span{display:flex;gap:7px;font-size:17px;line-height:22px}:is(#phone,#jobs) .money .words .icon{width:20px;height:20px}
+:is(#phone,#jobs) .zone{height:82px}:is(#phone,#jobs) .level{height:5px;margin-top:7px;border-radius:2px;background:#ffffff1a}:is(#phone,#jobs) .level i{display:block;margin:0;padding:0;height:5px;border-radius:2px;background:color-mix(in srgb,var(--tint),#fff 25%)}
+:is(#phone,#jobs) .row>svg{color:#b8b8b8}:is(#phone,#jobs) svg{width:14px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:is(#phone,#jobs) .figures{border-radius:16px;padding:4px 14px}:is(#phone,#jobs) .figures div{display:flex;align-items:center;gap:12px;height:42px;font-size:17px}:is(#phone,#jobs) .figures div+div{border-top:1px solid #ffffff17}:is(#phone,#jobs) .figures b{margin-left:auto;font-weight:400;font-size:19px}:is(#phone,#jobs) .figures .icon{width:22px;height:22px}:is(#phone,#jobs) .figures .nil{color:#b8b8b8}
+:is(#phone,#jobs) .note{display:flex;gap:12px;border-radius:16px;padding:12px 14px;font-size:16px;line-height:21px}:is(#phone,#jobs) .note .icon{width:22px;height:22px;color:#ffce05}
+:is(#phone,#jobs) .switches{border-radius:16px;overflow:hidden}:is(#phone,#jobs) .switches.off{opacity:.5}
+:is(#phone,#jobs) .switch{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 14px!important;font-size:17px!important}:is(#phone,#jobs) .switch+.switch{border-top:1px solid #ffffff17!important}:is(#phone,#jobs) .switch:hover{background:#ffffff0d}
+:is(#phone,#jobs) .switch>span:nth-child(2){flex:1}:is(#phone,#jobs) .switch img{width:22px;height:22px}
+:is(#phone,#jobs) .switch i{width:42px;height:24px;border-radius:12px;background:#ffffff33;position:relative;transition:background .15s}:is(#phone,#jobs) .switch i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+:is(#phone,#jobs) .switch[aria-checked=true] i{background:#61cce0}:is(#phone,#jobs) .switch[aria-checked=true] i::after{left:21px;background:#08080a}
+:is(#phone,#jobs) nav{position:absolute;left:8px;right:8px;bottom:10px;height:54px;display:flex}
+:is(#phone,#jobs) nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;color:#b8b8b8;border-radius:20px}:is(#phone,#jobs) nav .icon{width:22px;height:22px;position:relative}
+:is(#phone,#jobs) nav button:hover{background:#ffffff0d}:is(#phone,#jobs) nav [aria-selected=true]{background:#ffffff1a!important;color:#fff}
+:is(#phone,#jobs) nav .news{position:relative}:is(#phone,#jobs) nav .news::after{content:'';position:absolute;left:53px;top:11px;width:8px;height:8px;border-radius:50%;background:#61cce0}
+:is(#phone,#jobs) .said{position:absolute;left:14px;right:14px;bottom:74px;padding:9px 14px;border-radius:12px;background:#b3202c}
+:is(#phone,#jobs) .row.at{box-shadow:inset 0 0 0 2px #61cce0}
+#jobs .page{bottom:12px}#jobs .thing .row{height:84px}#jobs .words em{font-style:normal;color:#fff}#jobs .pay{display:flex;align-items:center;gap:5px;font-size:19px}#jobs .pay img{width:20px;height:20px}#jobs .switches{margin-bottom:10px}
+#jobs[data-at=peek]{bottom:calc(116px - var(--h))}

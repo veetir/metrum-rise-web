@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+.venv/
+__pycache__/
+.DS_Store
+# `npm run assets` makes these.
+made/
+public/*
+!public/ui/
+.dev.vars
+.wrangler/
