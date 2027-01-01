@@ -438,7 +438,7 @@ async function start(): Promise<void> {
   const eye = new THREE.Matrix4();
   /** `seconds` since the frame before, and those of them in which the city went on. */
   const draw = (seconds = 1 / 120, running = seconds, margin = 1) => {
-    const hour = wheel.hour ?? clock.hour; top.show();
+    const hour = wheel.hour ?? clock.hour; top.show(); top.live(sim.now.residents);
     if (sim.count) weather.step(sim.before.sky, sim.now.sky, sim.share, seconds); setAir(weather); setMist(mistiness(wheel.day ?? sim.now.day, hour, weather), weather.blown); rain.fall(weather, camera.position.y - world.ground(camera.position.x, camera.position.z));
     if (hour !== shown || weather.changed) {
       setHour(hour, weather, renderer); document.body.classList.toggle('night', light.height < 2);
