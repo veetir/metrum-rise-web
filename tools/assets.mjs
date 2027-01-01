@@ -73,6 +73,12 @@ const game = gameArg, web = join(game, 'rust/web'), native = join(web, 'target/r
 const encoder = process.env.ASTCENC ?? ['astcenc', 'astcenc-avx2', 'astcenc-sse4.1', 'astcenc-sse2', 'astcenc-neon', 'astcenc-native'].find(p => says(p, '-version') !== undefined);
 const vegetation = join(trees, 'vegetation'), stocked = [...houses, join(game, 'godot/bootstrap/mods')];
 const GAME = ['assets', 'bootstrap'].map(f => join(game, 'godot', f)), TREES = [vegetation], SIM = [native];
+/** A WebAssembly file without its custom sections: the functions' names are a fifth of it, and only a debugger reads them. */
+function withoutNames(file) {
+  const parts = [file.subarray(0, 8)];
+  for (let at = 8; at < file.length;) { let to = at + 1, size = 0, shift = 0, b; do { b = file[to++]; size += (b & 127) * 2 ** shift; shift += 7; } while (b > 127); to += size; if (file[at]) parts.push(file.subarray(at, to)); at = to; }
+  return Buffer.concat(parts);
+}
 const made = folder => join(root, 'public', folder), export_ = (name, ...args) => [python, tool(`export_${name}.py`), ...args];
 /** `from`: the files and folders it reads; `after`: the steps that make some of them; `folders`: what its programs expect to find in the folder they work in. */
 const STEPS = [
@@ -124,7 +130,7 @@ async function make(step) {
     try {
       for (const program of step.run) if (!await run(program, folder, out)) { say(`FAILED\n${readFileSync(log, 'utf8').trimEnd().split('\n').slice(-15).join('\n')}\nAll of it is in ${log}`); return false; }
     } finally { closeSync(out); }
-    if (step.name === 'simulation') { const to = place('public/sim/metrum.wasm'), bytes = readFileSync(module); if (!existsSync(to) || !bytes.equals(readFileSync(to))) { mkdirSync(join(folder, 'public/sim'), { recursive: true }); writeFileSync(join(folder, 'public/sim/metrum.wasm'), bytes); } }
+    if (step.name === 'simulation') { const to = place('public/sim/metrum.wasm'), bytes = withoutNames(readFileSync(module)); if (!existsSync(to) || !bytes.equals(readFileSync(to))) { mkdirSync(join(folder, 'public/sim'), { recursive: true }); writeFileSync(join(folder, 'public/sim/metrum.wasm'), bytes); } }
     const files = ['public', 'made'].flatMap(f => filesIn(join(folder, f))).map(f => f.slice(folder.length + 1));
     rmSync(stamp, { force: true });
     for (const f of files) { mkdirSync(dirname(place(f)), { recursive: true }); renameSync(join(folder, f), place(f)); }

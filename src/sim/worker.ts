@@ -90,7 +90,7 @@ async function check(save: string | ArrayBuffer): Promise<string> {
 }
 
 /** The simulation's bytes once unpacked, about: a packed answer does not tell. */
-const LONG = 35e6;
+const LONG = 27.5e6;
 /** The same answer, telling the page how much of it is there. */
 function told(answer: Response): Response {
   let bytes = 0, said = 0;

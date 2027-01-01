@@ -8,6 +8,8 @@
 .handheld .bar kbd{display:none!important}.handheld #tip{display:none!important}
 .handheld #drive .cars{left:calc(env(safe-area-inset-left) + 8px);top:56px;max-height:calc(100vh - 72px);overflow-y:auto;box-sizing:border-box;touch-action:pan-y}.handheld #drive .cars>button{padding:9px 16px}
 .handheld #drive .gauge{right:auto;left:50%;bottom:8px;transform:translateX(-50%);font:600 13px/28px Menu,sans-serif;color:#edf0ed;text-shadow:0 1px 3px #000}.handheld #drive .gauge b{font-size:28px;margin-right:4px}.handheld #drive .gauge[hidden]{display:none}
+/* Each has a small picture of its own: in Safari the boxes around them, as large as the screen, would take 100 MB of the graphics card. */
+.handheld :is(#drive>:not(.job),#drive .job>*,#pad>:not(.stick),#pad .stick i){will-change:transform}
 /* Driving leaves only the menu of the bar; an offer lights its button instead of a phone over the stick. */
 .handheld body:has(#pad:not([hidden])) #top>:not(:first-child){display:none}
 .handheld #jobs[data-at=peek]{visibility:hidden;animation:none}.handheld body:has(#jobs[data-at=peek]) #pad [data-key=Jobs]{background:#61cce0;color:#15191b}
