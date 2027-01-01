@@ -7,7 +7,7 @@ import { clamp, lerp, smoothstep } from './sums.ts';
 import type { Tools } from './tools.ts';
 
 /** The part of the player of sounds that is used here. */
-export interface Speaker { hold(id: string, level: number, pitch?: number, ease?: number): void; play(id: string, level?: number): void; prepare(ids: readonly string[]): void }
+export interface Speaker { hold(id: string, level: number, pitch?: number, ease?: number): void; play(id: string, level?: number, side?: number): void; prepare(ids: readonly string[]): void }
 
 const REVS = { car: [950, 2000, 3300, 4900, 6800], truck: [600, 1050, 1600, 2300] } as const, TYRES = [['tyres_slow', 10], ['tyres_mid', 22], ['tyres_fast', 42]] as const;
 const ROLLS = ['dirt', 'grass', 'forest', 'rock', 'sand', 'mire'] as const;

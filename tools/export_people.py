@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Brings the game's crowd over: shapes in one file, their walk and body shapes in another, and one catalogue.
+"""Brings the game's crowd over: figures, baked poses, bicycles and scooters.
 
 export_people.py GAME_FOLDER    (run from the root of this project)
 A corner is 20 bytes: place standing (3 floats), normal and palette slot (4 signed bytes), column of the walk and painted shade (2 shorts).
@@ -11,13 +11,12 @@ import numpy as np
 from PIL import Image
 
 CROWD = Path(sys.argv[1]) / "godot/assets/models/people/crowd"
-NAMES = ["man_hoodie", "man_jacket", "woman_coat", "woman_skirt"]
+NAMES = ["man_jacket", "man_hoodie", "woman_coat", "woman_skirt"]
 # Corners this near each other all through a step are one, metres, from the nearest shape to the farthest.
 NEAR = [0, 0.05, 0.13]
 OUT = Path("public/people")
 OUT.mkdir(parents=True, exist_ok=True)
 CORNER = np.dtype([("place", "<f4", 3), ("normal", "i1", 3), ("slot", "i1"), ("column", "<u2"), ("shade", "<u2")])
-ROWS = 33
 
 
 def offsets(path):
@@ -47,8 +46,8 @@ def offsets(path):
     return picture[:, :, [names.index(c) for c in "RGB"]]
 
 
-def rest(name):
-    j, body = json.loads((CROWD / f"{name}_walk_rest.gltf").read_text()), (CROWD / f"{name}_walk_rest.bin").read_bytes()
+def model(folder, name):
+    j, body = json.loads((folder / f"{name}.gltf").read_text()), (folder / f"{name}.bin").read_bytes()
 
     def read(i):
         a = j["accessors"][i]
@@ -61,11 +60,14 @@ def rest(name):
     return [read(at[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "TEXCOORD_1", "COLOR_0")] + [read(piece["indices"]).ravel().astype(int)]
 
 
-corners, faces, figures, clips = [], [], [], []
+corners, faces, figures, clips, reactions = [], [], [], [], []
 for name in NAMES:
-    place, normal, uv, column, shade, index = rest(name)
+    place, normal, uv, column, shade, index = model(CROWD, name + "_walk_rest")
     walk, shapes = offsets(CROWD / f"{name}_vat_walk.exr"), offsets(CROWD / f"{name}_shapes.exr")
     assert walk.shape[0] == 30 and shapes.shape[0] == 3 and walk.shape[1] == shapes.shape[1]
+    react = offsets(CROWD / f"{name}_vat_react.exr")
+    assert react.shape == (180, walk.shape[1], 3)
+    reactions.append(react)
     clips.append(np.concatenate([walk, shapes]))
     column = np.floor(column[:, 0] * walk.shape[1]).astype(int)
     slot, shade = np.floor(uv[:, 0] * 16).astype(int), shade[:, :3].mean(1) / 65535
@@ -106,13 +108,35 @@ for name in NAMES:
     palette = (np.asarray(Image.open(CROWD / f"{name}_palette.png").convert("RGB"))[0] / 255).round(4).tolist()
     figures.append(dict(name=name, high=round(float(place[:, 1].max()), 3), lods=lods, palette=palette))
 wide = max(c.shape[1] for c in clips)
-picture = np.zeros((ROWS * len(NAMES), wide, 4), "<f2")
-for k, c in enumerate(clips):
-    picture[k * ROWS : (k + 1) * ROWS, : c.shape[1], :3] = c
+for ride in ("ride", "scooter"):
+    for name in NAMES:
+        clips.append(np.concatenate([offsets(CROWD / f"{name}_vat_{ride}.exr"), offsets(CROWD / f"{name}_{ride}_shapes.exr")]))
+
+bikes = []
+with (OUT / "bikes.bin").open("wb") as file:
+    for kind in ("city", "small", "scooter"):
+        for detail in ("far", "near"):
+            position, normal, uv, pivot, colour, index = model(CROWD.parent.parent / "bicycles", f"{kind}_{detail}")
+            bikes.append([file.tell(), len(position), len(index)])
+            for part in (position, normal, colour, uv[:, :1], pivot):
+                file.write(part.astype("<f4").tobytes())
+            file.write(index.astype("<u2").tobytes())
+            file.write(bytes(-file.tell() % 4))
+
+
+def write_clips(file, clips):
+    rows = len(clips[0])
+    picture = np.zeros((rows * len(clips), wide, 4), "<f2")
+    for k, c in enumerate(clips):
+        picture[k * rows : (k + 1) * rows, : c.shape[1], :3] = c
+    (OUT / file).write_bytes(picture.tobytes())
+
+
 body = np.concatenate(corners).tobytes()
 (OUT / "people.bin").write_bytes(body + np.concatenate(faces).tobytes())
-(OUT / "walk.bin").write_bytes(picture.tobytes())
-text = json.dumps(dict(corners=sum(map(len, corners)), wide=wide, figures=figures))
+write_clips("walk.bin", clips)
+write_clips("react.bin", reactions)
+text = json.dumps(dict(corners=sum(map(len, corners)), wide=wide, figures=figures, bikes=bikes))
 Path("made").mkdir(exist_ok=True)
 Path("made/figures.json").write_text(text + "\n")
 print([[l[1::2] for l in f["lods"]] for f in figures], wide, [f["high"] for f in figures], (OUT / "people.bin").stat().st_size, (OUT / "walk.bin").stat().st_size)

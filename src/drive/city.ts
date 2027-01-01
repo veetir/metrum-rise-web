@@ -9,7 +9,7 @@ export type Ground = 'road' | 'gravel' | 'yard' | 'verge' | 'kept_lawn' | 'lawn'
 
 /** Something that does not give way: a circle without `points`, else the outline x, z after x, z. */
 export interface Solid {
-  made: 'wood' | 'rock' | 'hedge' | 'fence' | 'metal' | 'wall' | 'pole' | 'sign' | 'bin';
+  made: 'wood' | 'rock' | 'hedge' | 'fence' | 'metal' | 'wall' | 'pole' | 'sign' | 'bin' | 'person';
   x: number; z: number; /** Metres from the middle to the farthest of it. */ reach: number; /** The ground it stands on. */ y: number;
   points: Float32Array | undefined; /** Height of a tree, 0 for all else. */ tall: number;
 }

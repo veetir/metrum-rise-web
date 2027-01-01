@@ -8,6 +8,8 @@ import { CABIN, HELICOPTER, type HelicopterView } from '../render/helicopter_vie
 import type { Shades } from '../render/shades';
 import type { Model } from '../render/cars';
 import { time } from '../render/light';
+import { CityPeople, GASPS } from './city_people';
+import type { PeopleView } from '../render/people';
 import { CarMenu } from './car_menu';
 import { DrivenCar } from './car';
 import type { City, Near, Player } from './city';
@@ -61,10 +63,16 @@ export class Drive {
   private camera!: THREE.PerspectiveCamera; private signal = 0; private blink = 0; private waits = false; private readonly leave: () => void; private ready = false;
   /** The list is up and nothing chosen yet, or the player is on the jet ski: only the list is this class's then. */ private waitsFor: 'choice' | 'ski' | undefined; private kept = [0, 0]; private told = 0; private readonly begins: () => void;
 
-  constructor(city: City, models: readonly Model[], view: DrivenView, speaker: Speaker, canvas: HTMLElement, figures: readonly Figure[], shades: Shades, airView: HelicopterView, scooterView: EScooterView, duty: Duty, mouths: () => Iterable<Mouth>, leave: () => void, begins: () => void) {
+  readonly people: CityPeople;
+  constructor(city: City, crowd: PeopleView, models: readonly Model[], view: DrivenView, speaker: Speaker, canvas: HTMLElement, figures: readonly Figure[], shades: Shades, airView: HelicopterView, scooterView: EScooterView, duty: Duty, mouths: () => Iterable<Mouth>, leave: () => void, begins: () => void) {
     this.begins = begins; addEventListener('pagehide', () => this.dirt.keep());
     this.duty = duty; this.city = city; this.traces = new Traces(city); this.sand = new SiteSand(mouths); this.wash = new Wash((x, z, reach) => city.wash(x, z, reach)); this.models = models; this.view = view; this.leave = leave; this.ears = new Ears(speaker, city); this.car = new DrivenCar(city, (what, by) => { this.ears.hear(what, by); duty.hear(what, by); }); this.eye = new Eye(city); this.canvas = canvas; this.speaker = speaker; this.foot = new OnFoot(city, figures, speaker, shades);
     this.riding = new OnScooter(city, speaker, scooterView); this.airView = airView; this.airEars = new AirEars(speaker, city); this.airEye = new AirEye(city); this.air = new Helicopter(city, (what, by) => { if (what === 'cut') this.airEars.cut(by); else if (what === 'bump') this.ears.hear('hit_metal', by); else if (what === 'sign') this.ears.hear('sign', by); });
+    this.people = new CityPeople(city, crowd, (id, x, y, z) => {
+      const eye = this.camera?.position ?? this.self, dx = x - eye.x, dz = z - eye.z, d = Math.max(0.01, Math.hypot(dx, y - eye.y, dz)), yaw = this.viewer.yaw;
+      speaker.play(id, Math.min(1, 9 / d), (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * 0.6);
+    });
+    this.foot.walker.people = this.riding.scooter.people = this.people.solid;
     const offers = models.map(m => ({ name: NAMES[m.make.name] ?? m.make.name, paints: paintsOf(m) })).concat(PEOPLE.map(p => ({ name: p.name, paints: [] })), HELICOPTER, SCOOTER, JET_SKI); this.names = offers.map(o => o.name); this.menu = new CarMenu(offers, clicked => { const goes = this.on && !this.sails; this.choose(clicked); if (goes && clicked) this.shut(); });
     const [name, paint] = (localStorage.getItem(KEPT) ?? '').split('|'); this.menu.set(Math.max(this.names.indexOf(name!), 0), Number(paint) || 0); this.kept = [this.menu.at, this.menu.paint];
     this.box.id = 'drive'; this.box.hidden = true; this.line.className = 'line'; this.line.hidden = true; this.box.append(this.gauge.box, duty.card.box, this.menu.box, this.line); document.body.append(this.box);
@@ -132,7 +140,7 @@ export class Drive {
     const who = this.menu.at - this.models.length, road = who < 0 ? this.city.road(x, z, reach) : undefined; if (who < 0 && !road) return false;
     this.city.ready(x, z); const flies = who === PEOPLE.length; let y = this.city.height(x, z, Infinity);
     if (flies) { if (eye) { const share = this.city.clear(eye.x, eye.y, eye.z, x, y, z); x = eye.x + (x - eye.x) * share; y = eye.y + (y - eye.y) * share; z = eye.z + (z - eye.z) * share; } if (!this.air.fits(x, y, z)) return false; }
-    this.on = true; this.waitsFor = undefined; this.menu.open = false; this.remember(); this.signal = 0; this.easing = 0; this.watching = 0; this.wash.stop(); this.waiting = this.airWaits = this.gettingOut = false; this.line.hidden = true; this.pads.begin(); this.foot.prepare(); this.box.hidden = false; this.waits = true; this.riding.drop();
+    this.on = true; this.waitsFor = undefined; this.menu.open = false; this.remember(); this.signal = 0; this.easing = 0; this.watching = 0; this.wash.stop(); this.waiting = this.airWaits = this.gettingOut = false; this.line.hidden = true; this.pads.begin(); this.foot.prepare(); this.speaker.prepare(GASPS); this.box.hidden = false; this.waits = true; this.riding.drop();
     if (flies) { this.view.hide(); this.foot.hide(); this.wearAir(); this.air.stand(x, y, z, yaw); this.board(); return true; }
     this.airView.hide();
     if (!road) { this.by = 'foot'; this.view.hide(); this.gauge.box.hidden = true; if (who < PEOPLE.length) this.foot.become(who); this.foot.stand(x, y, z, yaw); this.hold(); if (who > PEOPLE.length) this.stepOn(x, y, z, yaw); return true; }
@@ -147,7 +155,7 @@ export class Drive {
     this.menu.set(kind, 0); if (this.start(x, z, yaw, undefined, Infinity)) return true;
     this.menu.set(at, paint); return false;
   }
-  stop(): void { this.on = false; this.dirt.keep(); this.wash.stop(); this.traces.lift(); this.plants.lift(); this.duty.end(); this.menu.open = false; this.box.hidden = true; this.release(); this.foot.hide(); this.view.hide(); this.airView.hide(); this.riding.drop(); this.city.here([]); this.quiet(); }
+  stop(): void { this.people.clear(); this.on = false; this.dirt.keep(); this.wash.stop(); this.traces.lift(); this.plants.lift(); this.duty.end(); this.menu.open = false; this.box.hidden = true; this.release(); this.foot.hide(); this.view.hide(); this.airView.hide(); this.riding.drop(); this.city.here([]); this.quiet(); }
   private quiet(): void { this.ears.end(); this.airEars.end(); this.riding.ears.end(); }
   /** The game's own menu lies over the drive. */
   rest(on: boolean): void { this.box.hidden = on || !this.on && !this.waitsFor; if (on) { this.dirt.keep(); this.quiet(); this.release(); this.duty.closePhone(); } }
@@ -302,9 +310,16 @@ export class Drive {
     }
     this.look(seconds, camera);
   }
+  private standing(): void {
+    const { people, car, riding } = this;
+    if (this.waiting || this.by === 'car' && Math.abs(car.speed) < 0.4) people.stand(car, car.size.long / 2, car.size.wide / 2);
+    if (riding.waits) people.stand(riding.scooter, 0.62, 0.3);
+    if (this.airWaits) people.stand(this.air, CABIN[1] / 2, CABIN[0] / 2);
+  }
   /** Walks on without the controls: for pictures and measurements too. */
   walk(seconds: number, right: number, ahead: number, jog: boolean): void {
     const { foot, walks } = this, { walker: w } = foot; if (this.airWaits) { this.air.idle(seconds); this.airEars.follow(seconds, this.air, this.away()); }
+    this.standing(); this.people.advance(seconds, 'foot', w, w.vx, w.vz, 0.25, 0.25);
     foot.step(seconds, right, ahead, jog, this.things(w.x, w.z));
     const done = foot.tend(seconds); if (done === 'in') this.takeSeat(); else if (this.into === 'air') this.airView.crew(foot.seat.open, foot.seat.phase === 'leaving' && foot.seat.share >= 1); else this.view.crew(foot.seat.open, true); if (this.by !== 'foot') return;
     walks.x = w.x; walks.y = w.y; walks.z = w.z; walks.heading = w.heading; walks.speed = w.speed; this.player.speed = 0; this.player.siren = false; this.tellCity(walks); this.plants.walker(seconds, w, this.city.ground(w.x, w.z, w.y + 1) !== 'road'); if (this.waiting) this.plants.stand(this.car);
@@ -312,7 +327,10 @@ export class Drive {
   /** Rides on as `riding.asked` says: for pictures and measurements too. */
   ride(seconds: number, bell: boolean): void {
     const { riding, foot, walks } = this, { scooter: s } = riding; if (this.airWaits) { this.air.idle(seconds); this.airEars.follow(seconds, this.air, this.away()); }
-    if (riding.ride(seconds, foot.eye, bell, this.things(s.x, s.z))) { this.stepOff(); return; }
+    const speed = s.down ? 0 : s.speed, way = s.heading - s.slide, cars = this.things(s.x, s.z);
+    this.standing(); this.people.advance(seconds, 'scooter', s, -Math.sin(way) * speed, -Math.cos(way) * speed, 0.62, 0.3);
+    if (this.people.struck) s.runInto(this.people.struck, cars);
+    if (riding.ride(seconds, foot.eye, bell, cars)) { this.stepOff(); return; }
     walks.x = s.x; walks.y = s.y; walks.z = s.z; walks.heading = s.heading; walks.speed = s.speed; this.player.speed = 0; this.player.siren = false; this.tellCity(walks); this.plants.scooter(seconds, s, !s.down && !s.airborne && this.city.ground(s.x, s.z, s.y + 1) !== 'road'); if (this.waiting) this.plants.stand(this.car);
   }
   /** Metres from the eye to the helicopter. */
@@ -321,11 +339,11 @@ export class Drive {
   private tellCity(self?: Player): void {
     const { players, flown, air } = this; players.length = 0; if (self) players.push(self); if (this.waiting) players.push(this.player); for (const p of this.duty.jobs.crew) players.push(p); const low = this.by === 'air' && air.over < AIR_HIGH;
     if (low || this.airWaits) { flown.x = air.x + Math.sin(air.heading) * AIR_TAIL; flown.y = air.y; flown.z = air.z + Math.cos(air.heading) * AIR_TAIL; flown.heading = air.heading; flown.wide = low ? AIR_CLEAR : AIR_WIDE; flown.speed = low ? air.speed : 0; players.push(flown); }
-    this.city.here(players);
+    this.people.offWay(players); this.city.here(players);
   }
   /** Flies on without the controls: for pictures and measurements too. */
   fly(seconds: number, command: Command): void {
-    const { air, line } = this; air.advance(seconds, command); this.airEars.follow(seconds, air, this.away()); this.player.speed = 0; this.player.siren = false; this.tellCity();
+    this.people.clear(); const { air, line } = this; air.advance(seconds, command); this.airEars.follow(seconds, air, this.away()); this.player.speed = 0; this.player.siren = false; this.tellCity();
     // Why it does not land here, once the player has held it down a while.
     const why = command.climb < -0.3 ? air.noLanding : ''; this.heldDown = why ? this.heldDown + seconds : 0; const shown = this.heldDown >= HELD_DOWN; if (shown && line.textContent !== why) line.textContent = why; if (line.hidden === shown) line.hidden = !shown;
   }
@@ -333,6 +351,7 @@ export class Drive {
   go(seconds: number, pedal: number, turn: number, hand: boolean, horn: boolean): void {
     if (this.duty.waits(pedal > 0.3) || this.wash.working) { pedal = 0; hand = true; }
     const { car, player } = this; if (this.airWaits) this.air.idle(seconds);
+    this.standing(); this.people.advance(seconds, 'car', car, -Math.sin(car.travel) * car.speed, -Math.cos(car.travel) * car.speed, car.size.long / 2, car.size.wide / 2);
     const { tools } = this; tools.advance(seconds); car.brushing = tools.brushes && tools.on; car.advance(seconds, pedal, turn, hand, this.things(car.x, car.z)); tools.meets = this.traces.follow(car, tools, time.value); this.plants.car(seconds, car); this.soil(seconds); this.ears.washing = this.wash.turning; this.ears.follow(seconds, car, horn, tools);
     this.blink = (this.blink + seconds * BLINK) % 1;
     player.x = car.x; player.y = car.y; player.z = car.z; player.heading = car.heading; player.long = car.size.long / 2; player.wide = car.size.wide / 2; player.speed = car.speed; player.siren = this.tools.siren && this.tools.on; this.tellCity(player);

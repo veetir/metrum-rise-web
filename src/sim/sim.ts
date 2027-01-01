@@ -71,7 +71,6 @@ export class Sim implements Moving {
     before.bytes.set(new Uint8Array(block)); this.port.postMessage({ block, eye: this.eye }, [block]);
     // What the simulation calls a look, the page knows as one of its models.
     const { kind, count } = before.cars; for (let i = 0; i < count; i++) kind[i] = this.looks[kind[i]!]!;
-    const figures = before.people; for (let i = 0; i < figures.count; i++) figures.kind[i]! &= 3;
     this.before = this.now; this.now = before;
     cars.before = cars.now; cars.now = before.cars; people.before = people.now; people.now = before.people;
     // The next one will take as long as this one did; after a pause that says nothing.

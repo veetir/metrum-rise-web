@@ -36,8 +36,9 @@ version 3 or later (`LICENSE.md`).
 - Helicopter (`public/aircraft`): Metrum Rise, built from nothing by its `tools/helicopter_model.py`, GPL-3.0-or-later as the game. Its near shape, by `tools/export_helicopter.py`.
 - Building sites (`public/sites`): the machines, huts and fences of Metrum Rise, original work, CC BY 4.0, by `tools/export_sites.py`;
   the plans by `metrum-web sites`.
-- People (`public/people`): the figures of Metrum Rise and their walk, built from nothing by its `tools/people/`,
-  GPL-3.0-or-later as the game. Joined into two files, with plainer shapes added for far away.
+- People (`public/people`): the figures, movements, bicycles and scooters of Metrum Rise, built by
+  `tools/people/`, `tools/bicycles.py` and `tools/scooter_model.py`, GPL-3.0-or-later as the game.
+  Packed by `tools/export_people.py` with plainer shapes added for far away.
 - The Lakeside and Ridge maps in `public/world` were made in Metrum Rise.
 - Kuopio map: contains data from the National Land Survey of Finland, Kuopio height model and
   Topographic Database, retrieved 2026-04-19. Licence: CC BY 4.0.

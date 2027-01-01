@@ -23,6 +23,7 @@ EVENTS += ["world.car", "world.truck", "ambience.shops.near", "ambience.industry
 EVENTS += ["weather.rain." + name for name in "far ground ground_drop leaves leaves_drop roof roof_drop".split()] + ["world.drive.puddle_car", "world.drive.puddle_scooter"]
 # What a job tells.
 EVENTS += ["world.taxi.paid", "world.taxi.pickup"]
+EVENTS += ["world.startled_man", "world.startled_woman"]
 credited = set((source / "credits.txt").read_text().split())
 out.mkdir(parents=True, exist_ok=True)
 table = {}

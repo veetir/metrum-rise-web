@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** The e-scooter as numbers: its pace, bends, slides, hops, kerbs, springs and falls. What it feels comes from the ground under its wheels, read every few centimetres. Heading 0 looks along -z and grows to the left. */
-import { height, isSign, leaves, STEP_UP, type City, type Ground, type Near } from './city.ts';
+import { height, isSign, leaves, STEP_UP, type City, type Ground, type Near, type Solid } from './city.ts';
 import { Fall } from './scooter_fall.ts';
 import { clamp, eased, lerp, smoothstep, towards, wrap } from './sums.ts';
 import { touch } from './touch.ts';
@@ -40,6 +40,7 @@ export class EScooter {
   private turning = 0; private pitch = 0; private grade = 0; private frontY = 0; private rearY = 0; private kerb = 0; private kneeSpeed = 0; private rise = 0; private charge = 0; private crouch = 0; private hopHeld = false; private cost = 0; private side = 1; private soft = 0; private locked = false;
   private readonly dipSpeeds = [0, 0]; private readonly wheels = [0, 0]; private readonly wheelSpeeds = [0, 0]; private cars: readonly Near[] = [];
   private readonly city: City; private readonly say: (what: 'kerb' | 'fell' | 'sign', by: number) => void;
+  people: readonly Solid[] = [];
   constructor(city: City, say: (what: 'kerb' | 'fell' | 'sign', by: number) => void) { this.city = city; this.say = say; this.fall = new Fall(city); }
 
   /** Stands it at a place with someone about to ride it. */
@@ -126,7 +127,7 @@ export class EScooter {
   /** Out of what it runs into; straight into it, it stops. */
   private pushOut(): void {
     for (let push = 0; push < 3; push++) {
-      const hit = touch(this.city, this.cars, this.x, this.z, RADIUS, this.y, true); if (!hit) return;
+      const hit = touch(this.city, this.cars, this.x, this.z, RADIUS, this.y, true, this.people); if (!hit) return;
       const { solid } = hit;
       if (isSign(solid)) {
         const way = Math.sign(this.speed), u = this.wayX * way, v = this.wayZ * way, pace = Math.abs(this.speed);
@@ -141,6 +142,11 @@ export class EScooter {
       if (into > 0) { if (into > 0.5 && Math.abs(this.speed) > 1.5) this.jolt(0.12); this.speed *= 1 - into; }
       this.x += nx * (depth + 0.001); this.z += nz * (depth + 0.001);
     }
+  }
+  runInto(mps: number, cars: readonly Near[]): void {
+    if (this.down || this.airborne) return;
+    if (mps > CRASH) { this.cars = cars; this.crash(Math.sign(this.speed)); }
+    else { this.jolt(0.12); this.speed *= 0.45; }
   }
   private crash(sign: number): void {
     this.side = this.turning < 0 ? -1 : 1; this.fall.begin(this.x, this.y, this.z, this.wayX * sign, this.wayZ * sign, this.speed, this.cars); this.speed *= 0.35; this.airborne = false; this.rise = this.cost = this.kerb = this.charge = 0; this.down = true; this.say('fell', 1);

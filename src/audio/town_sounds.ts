@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** The city as it is heard: engines of the cars near by, steps, the hum of homes, shops and industry, and what people do at home. */
+import { Nearest } from '../life/nearest.ts';
 import type { Moves } from '../render/moves.ts';
 import type { Stood } from '../sim/pieces.ts';
 import { MODELS } from '../buildings/site.ts';
@@ -17,20 +18,6 @@ export const heardAt = (d: number, unit: number, most: number): number => Math.m
 /** How much of a sound's way to the side is heard. */
 const SIDE = 0.6;
 const side = (e: Ear, x: number, y: number, z: number, d: number) => (d < 0.5 ? 0 : clamp(((x - e.x) * e.right[0] + (y - e.y) * e.right[1] + (z - e.z) * e.right[2]) / d, -1, 1) * SIDE);
-
-/** The nearest few of those that move, by their distance; nothing is made anew. */
-class Nearest {
-  readonly ids: Int32Array; readonly far: Float64Array; count = 0;
-  constructor(most: number) { this.ids = new Int32Array(most); this.far = new Float64Array(most); }
-  find({ ids, count, at, there }: Moves, e: Ear, reach: number): void {
-    const { ids: mine, far } = this; this.count = 0;
-    for (let n = 0; n < count; n++) {
-      const id = ids[n]!, k = id * 3, dx = at[k]! - e.x, dy = at[k + 1]! - e.y, dz = at[k + 2]! - e.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d > reach || there[id]! <= 0 || this.count === mine.length && d >= far[this.count - 1]!) continue;
-      let i = this.count < mine.length ? this.count++ : this.count - 1; for (; i > 0 && far[i - 1]! > d; i--) { far[i] = far[i - 1]!; mine[i] = mine[i - 1]!; } far[i] = d; mine[i] = id;
-    }
-  }
-}
 
 /** Engines: so many at once, and seconds between two looks round. */
 const VOICES = 8, ENGINES_S = 0.05, ENGINE_M = 12, HIGH = [350, 800] as const, TOP = 22, FADE_S = 0.35;
@@ -72,7 +59,7 @@ export class Steps {
     if (runs && e.over < NEAR[1]) {
       near.find(people.moves, e, NEAR[1]);
       for (let n = 0; n < near.count; n++) {
-        const id = near.ids[n]!, phase = people.phase(id), before = was.get(id); is.set(id, phase); if (before === undefined) continue;
+        const id = near.ids[n]!; if (people.moves.kind[id]! >= 4) continue; const phase = people.phase(id), before = was.get(id); is.set(id, phase); if (before === undefined) continue;
         const moved = (phase - before + 1) % 1; if (moved > SKIP || Math.floor((before + moved) * 2) === Math.floor(before * 2)) continue;
         const { at } = people.moves, x = at[id * 3]!, y = at[id * 3 + 1]!, z = at[id * 3 + 2]!, d = near.far[n]!;
         const level = (1 - smooth(NEAR[0], NEAR[1], Math.max(e.over, d))) * heardAt(d, NEAR[0], 200); if (level > 0.001) this.player.play(this.sound(x, y, z), level, side(e, x, y, z, d));

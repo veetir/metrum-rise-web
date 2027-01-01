@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** The player on foot: where they are and how they stand, walk, jog, climb steps, wade and swim, as numbers. */
-import { height, leaves, STEP_UP, WAYS, type City, type Near } from './city.ts';
+import { height, leaves, STEP_UP, WAYS, type City, type Near, type Solid } from './city.ts';
 import { clamp, eased, lerp, lerpTurn, smoothstep, towards } from './sums.ts';
 import { touch } from './touch.ts';
 
@@ -22,6 +22,7 @@ export class Walker {
   /** How far they swim, how far they lie in the water, and how much of the stroke is done. */ afloat = 0; lying = 0; stroke = 0;
   strides: Strides = { walk: 1.5, run: 3.1 };
   private fall = 0; private readonly city: City; private readonly step: () => void;
+  people: readonly Solid[] = [];
   /** `step` is told of each footfall and stroke. */
   constructor(city: City, step: () => void) { this.city = city; this.step = step; }
 
@@ -50,7 +51,7 @@ export class Walker {
         if (this.free(x, z, ux, uz, wet)) { nx = x + ux; nz = z + uz; break; }
       }
       for (let push = 0; push < 4; push++) {
-        const hit = touch(this.city, cars, nx, nz, RADIUS, this.y); if (!hit) break;
+        const hit = touch(this.city, cars, nx, nz, RADIUS, this.y, false, this.people); if (!hit) break;
         // A car that drives does not take along someone it leaves behind.
         if (hit.car && Math.hypot(hit.car.vx, hit.car.vz) > 0.5 && this.vx * hit.nx + this.vz * hit.nz > -0.3) break;
         // The side of the steps that they stand on is no wall.

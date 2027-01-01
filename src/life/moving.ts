@@ -9,12 +9,12 @@
 export interface Step {
   /** How many entries count. */ count: number;
   /** Below `MOST`, and the same in every step for as long as one is there; then free for another. */ readonly id: Uint16Array;
-  /** Which car model or which figure. */ readonly kind: Uint8Array;
+  /** Car model or figure plus ride bucket. */ readonly kind: Uint8Array;
   /** x, y, z on the ground: the middle of a car, or between the feet. */ readonly place: Float32Array;
   /** 0 looks along +z and grows towards +x. */ readonly heading: Float32Array;
-  readonly speed: Float32Array; /** Of the front wheels, to the left. */ readonly steer: Float32Array;
-  /** A sum of `FLAG`s. */ readonly flags: Uint8Array;
-  /** Which of its model's colours a car has; 255 leaves that to the drawing. */ readonly paint: Uint8Array;
+  readonly speed: Float32Array; /** Front wheel angle or a walker's look. */ readonly steer: Float32Array;
+  /** Car flags or phase in 256ths. */ readonly flags: Uint8Array;
+  /** Which of its model's colours a car has; 255 leaves that to the drawing. For people, the standing part of the phase. */ readonly paint: Uint8Array;
 }
 /** The step before and the newest. Who is only in one of them has just gone or come. */
 export interface Pair { before: Step; now: Step }

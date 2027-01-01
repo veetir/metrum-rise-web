@@ -3,7 +3,7 @@
 import type { City, Near, Solid } from './city.ts';
 
 /** Things further above or below than this are on another level. */
-const LEVEL = 3;
+export const LEVEL = 3;
 export interface Contact { solid: Solid; /** The car, when that is what was touched. */ car: Near | undefined; /** Out of the thing. */ nx: number; nz: number; depth: number }
 const WALL: Solid = { made: 'wall', x: 0, z: 0, reach: 0, y: 0, points: undefined, tall: 0 };
 const found: Contact = { solid: WALL, car: undefined, nx: 0, nz: 0, depth: 0 };
@@ -17,7 +17,7 @@ function nearest(x: number, z: number, ax: number, az: number, bx: number, bz: n
 }
 
 /** The first thing a circle overlaps: the nearest wall, then what else stands there, then cars. The answer is the same object every time. Signs count only when asked for. */
-export function touch(city: City, cars: readonly Near[], x: number, z: number, radius: number, y: number, signs = false): Contact | undefined {
+export function touch(city: City, cars: readonly Near[], x: number, z: number, radius: number, y: number, signs = false, people?: readonly Solid[]): Contact | undefined {
   const walls = city.walls(x, z); let least = radius * radius, wx = 0, wz = 0, wall = 0;
   for (let i = 0; i < walls.length; i += 5) {
     if (Math.abs(walls[i + 4]! - y) >= LEVEL) continue;
@@ -31,6 +31,7 @@ export function touch(city: City, cars: readonly Near[], x: number, z: number, r
   }
   for (const s of city.solids(x, z)) if ((signs || s.made !== 'sign') && meets(s, x, z, radius, y)) { found.car = undefined; return found; }
   for (const b of city.bins.at(x, z)) if (!b.struck && meets(b, x, z, radius, y)) { found.car = undefined; return found; }
+  if (people) for (const p of people) if (meets(p, x, z, radius, y)) { found.car = undefined; return found; }
   for (const c of cars) if (meets(c, x, z, radius, y)) { found.car = c; return found; }
   return undefined;
 }
