@@ -8,6 +8,8 @@ import { CLOT, DROP, MIST, Spray } from './spray';
 
 /** Things thrown a second by one wheel in a full puddle, the longest they fly, and the least time between two sounds. */
 const MANY = 1500, FLIES = 1.6, REST = 0.3, LOOK = 0.15;
+/** Its sound is this much of the game's own level, 10 dB less: to the ear about half as loud. */
+const QUIET = 0.32;
 const some = Math.random;
 
 export class Splash {
@@ -42,7 +44,7 @@ export class Splash {
       }
     }
     if (most > 0.05) this.left = FLIES;
-    if (most > 0.12 && this.wet <= 0.05 && this.rest <= 0) { this.rest = REST; this.play(small ? 'world.drive.puddle_scooter' : 'world.drive.puddle_car', Math.sqrt(Math.min(most, 1))); }
+    if (most > 0.12 && this.wet <= 0.05 && this.rest <= 0) { this.rest = REST; this.play(small ? 'world.drive.puddle_scooter' : 'world.drive.puddle_car', QUIET * Math.sqrt(Math.min(most, 1))); }
     this.wet = most;
   }
 }
