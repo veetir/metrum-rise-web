@@ -512,6 +512,7 @@ async function start(): Promise<void> {
   const tick = (now: number) => {
     // A phone back from its rest may never answer for the frames it was at.
     if (pending >= (HANDHELD ? 2 : 4)) { if (now - before < 2000) return; pending = 0; } if (upright()) { sim.speed(0); before = now; return; }
+    if (pace.half && now - before < 25) return;
     if (HANDHELD) { const plays = !front.up && !loading.up; screenPad?.show(!plays || drive.lists ? undefined : doing === 'ride' ? 'ski' : drive.on ? drive.by : undefined); bar?.show(plays && doing === 'city' && (menu.holds || fields.on), placer.waits || builder.waits); }
     const seconds = Math.min(Math.max(now - before, 0) / 1000, 0.05); before = now;
     // A second of the city at 1x is a minute of its clock.
