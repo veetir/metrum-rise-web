@@ -9,6 +9,7 @@ import { WAVES } from '../world/waves';
 import { foamAt } from './foam';
 import { gridUv } from './ground';
 import { noiseTexture } from './noise';
+import { HANDHELD } from '../ui/handheld.ts';
 import { SMALL, UNMIRRORED } from './scatter';
 import { rippled } from './downwash';
 import type { Wake } from './wake';
@@ -72,7 +73,7 @@ function ripples(): THREE.DataTexture {
 /** Metres over the ground from where `blur` below smears the mirror over more than twice the height of a hedge: 0.14 of the eye's height. */
 const SMALL_M = 40;
 
-export interface Lake { mesh: THREE.Object3D; /** The ground of these samples has changed. */ dug(rect: readonly [number, number, number, number]): void; follow(camera: THREE.PerspectiveCamera): void }
+export interface Lake { mesh: THREE.Object3D; /** What a phone does not mirror: too small to be told there. */ unseen: THREE.Object3D[]; /** The ground of these samples has changed. */ dug(rect: readonly [number, number, number, number]): void; follow(camera: THREE.PerspectiveCamera): void }
 
 const LAYERS = [
   // tile m, strength, drift x, z in tiles a second, turn, and the pixel in metres over which its shape is lost
@@ -96,7 +97,9 @@ export function riding(at: V2): F {
 /** `beds` says how thick lilies stand, in its last channel. */
 export function makeLake(world: World, relief: THREE.Texture, wake: Wake, beds: THREE.Texture, camera: THREE.Camera): Lake {
   const centre = uniform(new THREE.Vector2()), small = ripples(), still = world.header.lake;
-  const mirror = reflector({ resolutionScale: 0.5, bounces: false, generateMipmaps: true });
+  // A phone's is smaller and has no copies smaller still: each of those is a pass of its own, in every frame.
+  const part = HANDHELD ? 0.25 : 0.5, mirror = reflector({ resolutionScale: part, bounces: false, generateMipmaps: !HANDHELD }), unseen: THREE.Object3D[] = [];
+  if (HANDHELD) { const { reflector: glass } = mirror, draw = glass.updateBefore; glass.updateBefore = function (frame) { const out = unseen.filter(o => o.visible); for (const o of out) o.visible = false; try { return draw.call(this, frame); } finally { for (const o of out) o.visible = true; } }; }
   const { layers } = mirror.reflector.getVirtualCamera(camera); camera.layers.enable(UNMIRRORED); camera.layers.enable(SMALL); layers.set(0);
   mirror.target.rotateX(-Math.PI / 2); mirror.target.position.y = still;
   const own = attribute<'vec2'>('level', 'vec2'), pond = varying(own.y, 'vPond') as unknown as F;
@@ -162,7 +165,7 @@ export function makeLake(world: World, relief: THREE.Texture, wake: Wake, beds: 
   // Waves that are not drawn one by one smear the picture, mostly up and down.
   const uv0 = seenAt(ray).toVar() as unknown as V2, smear = slack.mul(1.1).add(0.003);
   const along = seenAt(normalize(ray.add(vec3(0, smear, 0))) as V3).sub(uv0).clamp(-0.12, 0.12).toVar() as unknown as V2;
-  const blur = log2(max(along.length().mul(0.55).max(smear.mul(view.y).mul(0.7)).max(view.y.mul(0.15).mul(float(1).sub(boat.mul(0.7)))).mul(screenSize.y).mul(0.5), 1)).clamp(0, 5.5) as F;
+  const blur = log2(max(along.length().mul(0.55).max(smear.mul(view.y).mul(0.7)).max(view.y.mul(0.15).mul(float(1).sub(boat.mul(0.7)))).mul(screenSize.y).mul(part), 1)).clamp(0, 5.5) as F;
   const tap = (k: number) => (mirror as unknown as THREE.TextureNode).sample(uv0.add(along.mul(k)) as V2).level(blur).rgb as V3;
   const picture = tap(-0.9).add(tap(-0.3)).add(tap(0.3)).add(tap(0.9)).mul(0.25).toVar() as unknown as V3;
   // By day the game takes much of the blue out of what a lake mirrors, leaning a little to green; bright clouds are held back.
@@ -205,7 +208,7 @@ export function makeLake(world: World, relief: THREE.Texture, wake: Wake, beds: 
   // The mirror draws the land a second time, so both rest while no water can be seen.
   const waters = new Waters(world), frustum = new THREE.Frustum(), both = new THREE.Matrix4(), box = new THREE.Box3();
   const sees = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => { box.min.set(x0, y0, z0); box.max.set(x1, y1, z1); return frustum.intersectsBox(box); };
-  return { mesh: group, dug: rect => waters.look(rect), follow: eye => {
+  return { mesh: group, unseen, dug: rect => waters.look(rect), follow: eye => {
     centre.value.set(eye.position.x, eye.position.z); frustum.setFromProjectionMatrix(both.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse), eye.coordinateSystem);
     group.visible = waters.some(sees);
     if (eye.position.y - world.ground(eye.position.x, eye.position.z) < SMALL_M) layers.enable(SMALL); else layers.disable(SMALL);

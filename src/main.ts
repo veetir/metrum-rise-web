@@ -251,7 +251,7 @@ async function start(): Promise<void> {
   const zoned = new Zoned(world), smoke = new Smoke(), city = new SimCity(sim, world, { roadside, bores, zoned, smoke, worked, ground, cover, lake, mist: (a, b, c, d) => { mists.lay(a, b, c, d); layMists(); }, trees, low, buildings, things, sites, cars, paved: pavedMaterial(ground.colour, ground.lawn), stir: () => shadows.stir() }, wild?.plants ?? new Map());
   scene.add(city.group, things.group, trial.group, zoned.group, smoke.mesh);
   loading.next('Jet ski'); const scooter = new Scooter(world), ride = await ScooterView.load(scooter, world, wake);
-  scene.add(ride.group, heavens.mesh, ground.mesh, rock.group, buildings.group, trees.group, low.group, cover.group, lake.mesh, shades.mesh, cars.group, people.group, grounds.group, cut.group);
+  scene.add(ride.group, heavens.mesh, ground.mesh, rock.group, buildings.group, trees.group, low.group, cover.group, lake.mesh, shades.mesh, cars.group, people.group, grounds.group, cut.group); lake.unseen.push(low.group, cover.group, things.group, people.group, shades.mesh, cut.group);
 
   const pace = new Pace(), settings = loadSettings(), size = () => {
     if (!innerWidth || !innerHeight) return;

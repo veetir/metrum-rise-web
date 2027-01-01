@@ -10,7 +10,7 @@ import { darkened, GONE, LOWEST, patch } from './shades';
 import { covers, ROOM } from './windows.ts';
 import { HANDHELD } from '../ui/handheld.ts';
 
-/** Dots across the picture of the shape; a phone's own screen shows no more of them. */
+/** Dots across the picture of the shape. A phone's own screen shows no more of them, and smooths them only as it looks them up. */
 const PX = HANDHELD ? 512 : 1024;
 /** Metres the edge is softened over, and the rounding of the dark beneath. */
 const SOFT = 0.022, ROUND = 0.4;
@@ -21,7 +21,7 @@ const OFF = 40;
 
 export class OwnShade {
   readonly mesh: THREE.Mesh;
-  private readonly target = new THREE.RenderTarget(PX, PX, { format: THREE.RedFormat, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  private readonly target = new THREE.RenderTarget(PX, PX, { format: THREE.RedFormat, depthBuffer: false, samples: HANDHELD ? 0 : 4, generateMipmaps: !HANDHELD, minFilter: HANDHELD ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   private readonly scene = new THREE.Scene(); private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2 * OFF); private readonly from: { body: THREE.Mesh; cast: THREE.Mesh }[] = []; private kind = -1;
   private readonly seen = uniform(new THREE.Matrix4()); private readonly reach = uniform(new THREE.Vector4()); private readonly size = uniform(new THREE.Vector3(1, 1, 1)); private readonly wide = uniform(1); private readonly eye = uniform(new THREE.Vector3());
   private readonly way = new THREE.Vector3(); private readonly middle = new THREE.Vector3(); private readonly back = new THREE.Matrix4(); private high = 1;
