@@ -112,6 +112,9 @@ for ride in ("ride", "scooter"):
     for name in NAMES:
         clips.append(np.concatenate([offsets(CROWD / f"{name}_vat_{ride}.exr"), offsets(CROWD / f"{name}_{ride}_shapes.exr")]))
 
+for name in NAMES:
+    clips.append(np.concatenate([offsets(CROWD / f"{name}_vat_umbrella.exr"), offsets(CROWD / f"{name}_shapes.exr")]))
+
 bikes = []
 with (OUT / "bikes.bin").open("wb") as file:
     for kind in ("city", "small", "scooter"):

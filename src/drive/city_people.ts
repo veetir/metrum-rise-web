@@ -29,6 +29,7 @@ export class Person {
   get rides() { return this.kind >= 4; }
   get radius() { return this.rides ? 0.36 : 0.25; }
   get fallen() { return this.clip === FORWARD || this.clip === BACK; }
+  get tipped() { return this.clip === GESTURE ? 0 : this.blend; }
   get blend() { return smoothstep(0, 1, this.share); }
 
   take(id: number, crowd: Crowd) {
