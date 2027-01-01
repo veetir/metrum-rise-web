@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** The ground: one mesh, and one picture of its colours painted when the map loads. */
+import { picture as fetched } from './pictures';
 import * as THREE from 'three/webgpu';
 import { abs, attribute, cameraPosition, distance, dot, float, max, mix, normalize, positionWorld, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { terrain } from './terrain';
@@ -10,7 +11,8 @@ import { hazed, lit, sky, sunlight, wetted, type F, type V2, type V3 } from './l
 import { noiseTexture, turfTexture } from './noise';
 import { viewed } from './views.ts';
 
-const PAINT_PX = HANDHELD ? 2048 : 4096;
+/** A phone has no room for more than it can show of the small land. */
+const paintPx = (metres: number) => (!HANDHELD ? 4096 : metres > 2048 ? 2048 : 1024);
 
 /** Ground and local water level, both relative to the main lake. */
 export function reliefTexture(world: World): THREE.DataTexture {
@@ -105,7 +107,7 @@ function painter(world: World, renderer: THREE.WebGPURenderer, relief: THREE.Tex
 
   const green = float(1).sub(beach).mul(smoothstep(-0.12, 0.08, over));
 
-  const target = new THREE.RenderTarget(PAINT_PX, PAINT_PX, { depthBuffer: false, generateMipmaps: true });
+  const PAINT_PX = paintPx(world.header.size), target = new THREE.RenderTarget(PAINT_PX, PAINT_PX, { depthBuffer: false, generateMipmaps: true });
   target.texture.minFilter = THREE.LinearMipmapLinearFilter;
   target.texture.anisotropy = 8;
   const material = new THREE.MeshBasicNodeMaterial();
@@ -145,7 +147,7 @@ export interface Land {
 
 export async function makeGround(world: World, renderer: THREE.WebGPURenderer, relief: THREE.DataTexture, worked: Worked): Promise<Land> {
   const { picture, types, repaint } = painter(world, renderer, relief), noise = noiseTexture();
-  const blades = await new THREE.TextureLoader().loadAsync('/ground/grass.webp');
+  const blades = await fetched('/ground/grass.webp');
   blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.colorSpace = THREE.SRGBColorSpace; blades.anisotropy = 8;
   const at = positionWorld.xz as V2, far = distance(positionWorld, cameraPosition);
   // Darker than its own colour: the light is on the blades that stand on it.

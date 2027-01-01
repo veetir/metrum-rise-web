@@ -5,6 +5,7 @@
  * filter 17 cells wide done as three separable ones. The grid lies fixed on the world and repeats; its window follows the boat. It costs
  * the same whatever is ridden, and nothing once the waves have run out.
  */
+import { HANDHELD } from '../ui/handheld.ts';
 import * as THREE from 'three/webgpu';
 import { sampler, screenCoordinate, texture, wgslFn } from 'three/tsl';
 import { shared } from './shared.ts';
@@ -13,7 +14,7 @@ import { MIDDLE, SIGNS, TAPS } from '../world/wake_filter';
 import type { V2 } from './light';
 
 /** Cells to a side, a power of two, their size, how many the window moves at a time, and how long the waves last after the last push. */
-const CELLS = 512, CELL_M = 0.5, MOVE = 32, LASTS_S = 60, STEP_S = 1 / 60, STEPS_MOST = 3;
+const CELLS = HANDHELD ? 256 : 512, CELL_M = 0.5, MOVE = 32, LASTS_S = 60, STEP_S = 1 / 60, STEPS_MOST = 3;
 const PRESS = [2.5, 26] as const;
 
 const load = (map: string, at: string) => `textureLoad(${map}, (${at}) & vec2i(${CELLS - 1}), 0)`;

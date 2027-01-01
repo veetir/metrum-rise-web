@@ -6,7 +6,7 @@ from PIL import Image
 
 ROOT, OUT = Path(__file__).resolve().parent.parent / "public", Path("public/phone")
 # Folder, and the longest side its pictures may have.
-SIZES = {"cars/close": 512, "low": 1024}
+SIZES = {"cars/close": 512}
 
 
 def shrink(job: tuple[Path, int]) -> int:

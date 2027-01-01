@@ -25,8 +25,9 @@ export function packs(root) {
       }
     }
   }
-  for (const folder of ['trees', 'floor', 'impostors', 'phone/impostors', 'cars', 'cars/special', 'phone/cars', 'phone/cars/special']) if (existsSync(root + 'public/' + folder)) {
-    for (const f of readdirSync(root + 'public/' + folder)) if (/\.(png|glb|webp|astc)$/.test(f)) add(folder + '/' + f, folder);
+  // A phone reads the models of a folder and not its pictures, of which it has its own.
+  for (const folder of ['trees', 'floor', 'ground', 'low', 'street', 'phone/trees', 'phone/floor', 'phone/ground', 'phone/low', 'phone/street', 'impostors', 'phone/impostors', 'cars', 'cars/special', 'phone/cars', 'phone/cars/special']) if (existsSync(root + 'public/' + folder)) {
+    for (const f of readdirSync(root + 'public/' + folder)) if (/\.(png|glb|webp|astc)$/.test(f)) add(folder + '/' + f, folder + (f.endsWith('.glb') ? ' models' : ''));
   }
   for (const [id, event] of Object.entries(JSON.parse(read('sounds/sounds.json')))) {
     if (!event.loop) for (let i = 0; i < event.count; i++) add('sounds/' + id + '.' + i + '.ogg', 'sounds');

@@ -96,8 +96,8 @@ const STEPS = [
     return { name: id, after: ['simulation'], from: [map, ...SIM, tool('pack_world.py'), join(root, 'src/world')], folders: ['public/sim/worlds'],
       run: [[native, 'tables', map, `public/sim/worlds/${id}.tables`], [native, 'world', map, id], export_('world', id + '.sqlite', id + '.f32', `public/world/${id}`, ...view), [process.execPath, tool('survey.mjs'), id]] };
   }),
-  { name: 'small pictures', after: ['closeups', 'plants'], from: [made('cars/close'), made('low')], run: [[python, tool('shrink_pictures.py')]] },
-  { name: 'phone pictures', after: ['buildings', 'vehicles', 'closeups', 'impostors'], from: ['buildings', 'cars', 'impostors'].map(made), run: [[python, tool('phone_pictures.py'), encoder]],
+  { name: 'small pictures', after: ['closeups'], from: [made('cars/close')], run: [[python, tool('shrink_pictures.py')]] },
+  { name: 'phone pictures', after: ['buildings', 'vehicles', 'closeups', 'impostors', 'plants', 'floor', 'street'], from: ['buildings', 'cars', 'impostors', 'trees', 'floor', 'ground', 'low', 'street'].map(made), run: [[python, tool('phone_pictures.py'), encoder]],
     without: encoder ? undefined : 'left out: there is no astcenc (https://github.com/ARM-software/astc-encoder), so phones use the normal pictures' },
 ];
 

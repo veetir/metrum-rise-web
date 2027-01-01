@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Forests: models near the eye, baked pictures beyond, each kind drawn as one batch. */
 import * as THREE from 'three/webgpu';
-import { picture as fetched, unpack } from './pictures';
+import { picture as fetched } from './pictures';
 import { file as bytes } from '../files.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, attribute, cameraPosition, clamp, cross, dot, exp, float, Fn, floor, fract, If, interleavedGradientNoise, max, mix, normalize, positionLocal, screenCoordinate, select, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
@@ -163,7 +163,7 @@ export async function makeTrees(): Promise<Trees> {
 
   // The models: two of each, a full one and a light one.
   const loaded = new Map(await Promise.all(SPECIES.map(async s => {
-    const [bark, leaves] = await Promise.all([unpack(`/trees/${s}_bark.png`), unpack(`/trees/${s}_foliage.png`)]);
+    const [bark, leaves] = await Promise.all([fetched(`/trees/${s}_bark.png`), fetched(`/trees/${s}_foliage.png`)]);
     for (const t of [bark, leaves]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
     return [s, { seen: [0, 1].map(level => [barkMaterial(bark, level), leafMaterial(leaves, s, level)]), dark: [shadeMaterial(), shadeMaterial(leaves)] }] as const;
   })));

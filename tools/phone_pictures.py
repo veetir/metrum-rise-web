@@ -17,7 +17,9 @@ from PIL import Image
 ROOT, OUT = Path(__file__).resolve().parent.parent / "public", Path("public/phone")
 ENCODER = sys.argv[1]
 # Folder, the longest side its pictures may have and the side of a block. The largest size has to be whole blocks.
-SIZES = {"buildings": (240, 6), "cars": (240, 6), "cars/special": (480, 6)}
+SIZES = {"buildings": (240, 6), "cars": (240, 6), "cars/special": (480, 6), "trees": (510, 6), "floor": (510, 6), "ground": (1020, 6)}
+# The longest side of leaves and signs, whose edges would go in larger blocks.
+FINE = {"trees": 512, "floor": 512, "low": 1024, "street": 1024}
 # How a house shines and where it is rough shows less than its colours.
 FAINT, LOOKS = 120, json.loads((ROOT.parent / "made/catalogue.json").read_text())["materials"]
 faint = {ROOT / "buildings" / look[k] for look in LOOKS for k in ("orm", "normal") if look.get(k)} - {ROOT / "buildings" / look[k] for look in LOOKS for k in ("albedo", "windows") if look.get(k)}
@@ -91,11 +93,26 @@ def trees() -> int:
     return whole + write(OUT / "impostors/trees_normal.astc", np.dstack([halved(filled(facing[..., :3], clear)), halved(np.ones_like(clear))]), 4, False)
 
 
+def fine(job: tuple[Path, int]) -> int:
+    source, longest = job
+    with Image.open(source) as picture:
+        share = min(1, longest / max(picture.size))
+        size = tuple(max(1, round(side * share / 4)) * 4 for side in picture.size)
+        parts = [np.asarray(part.resize(size, Image.LANCZOS)) for part in picture.convert("RGBA").split()]
+    return write((OUT / source.relative_to(ROOT)).with_suffix(".astc"), np.dstack(parts).astype(np.float64) / 255, 4, True)
+
+
+def clear(path: Path) -> bool:
+    with Image.open(path) as picture:
+        return "A" in picture.getbands()
+
+
 def main() -> None:
+    leaves = [(p, longest) for folder, longest in FINE.items() for p in sorted((ROOT / folder).glob("*.[wp][en][bg]*")) if folder in ("low", "street") or clear(p)]
     colours = {ROOT / "buildings" / look[k] for look in LOOKS for k in ("albedo", "windows") if look.get(k)}
-    jobs = [(p, FAINT if p in faint else longest, block, p in colours if folder == "buildings" else not p.stem.endswith("_orm")) for folder, (longest, block) in SIZES.items() for p in sorted((ROOT / folder).glob("*.webp"))]
+    jobs = [(p, FAINT if p in faint else longest, block, p in colours if folder == "buildings" else not p.stem.endswith("_orm")) for folder, (longest, block) in SIZES.items() for p in sorted((ROOT / folder).glob("*.[wp][en][bg]*")) if (p, FINE.get(folder)) not in leaves]
     with ThreadPoolExecutor(6) as pool:
-        print(f"{len(jobs) + 2} pictures, {(trees() + sum(pool.map(shrink, jobs))) / 1e6:.1f} MB")
+        print(f"{len(jobs) + len(leaves) + 2} pictures, {(trees() + sum(pool.map(fine, leaves)) + sum(pool.map(shrink, jobs))) / 1e6:.1f} MB")
 
 
 main()

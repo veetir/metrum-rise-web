@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { picture } from './pictures';
 import * as THREE from 'three/webgpu';
 import { attribute, cos, dot, faceDirection, mix, normalize, positionGeometry, positionWorld, sin, step, texture, varying, vec2, vec3 } from 'three/tsl';
 import { hazed, lamplit, lit, sunlight, type V3 } from './light';
@@ -13,7 +14,7 @@ function tipped(v: V3): V3 {
 const fallen = place.xyz.add(tipped(turned(positionGeometry.xyz.mul(32.767) as V3)));
 
 export async function signs(): Promise<Roadside> {
-  const [forms, atlas] = await Promise.all([shapes('/street/signs.bin'), new THREE.TextureLoader().loadAsync('/street/signs.webp')]);
+  const [forms, atlas] = await Promise.all([shapes('/street/signs.bin'), picture('/street/signs.webp')]);
   atlas.colorSpace = THREE.SRGBColorSpace; atlas.flipY = false; atlas.anisotropy = 8;
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   m.positionNode = fallen;

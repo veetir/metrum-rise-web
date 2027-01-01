@@ -3,7 +3,7 @@ import { HANDHELD } from '../ui/handheld.ts';
 import * as THREE from 'three/webgpu';
 import { file as bytes } from '../files.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { unpack } from './pictures';
+import { picture as fetched } from './pictures';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, cameraPosition, cos, dFdx, dFdy, dot, float, length, max, mix, normalize, positionGeometry, positionWorld, sin, smoothstep, texture, uv, varying, vec3 } from 'three/tsl';
 import type { Rect } from '../world/terrain.ts';
@@ -86,7 +86,7 @@ export async function makeCover(world: World, picture: THREE.Texture, relief: TH
   function pictureFor(name: string) {
     let result = pictures.get(name);
     if (!result) {
-      result = unpack('/floor/' + name + '.webp').then(map => {
+      result = fetched('/floor/' + name + '.webp').then(map => {
         map.flipY = false; map.colorSpace = THREE.SRGBColorSpace;
         map.wrapS = map.wrapT = THREE.RepeatWrapping;
         return map;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** One tiling noise picture, made at start: r broad, g fine, b very fine, a clumps. */
+import { HANDHELD } from '../ui/handheld.ts';
 import * as THREE from 'three/webgpu';
 const SIDE = 512;
 let made: THREE.DataTexture | undefined;
@@ -36,7 +37,7 @@ let turf: THREE.DataTexture | undefined;
 /** A tiling picture of a meadow's tufts from above, 40 across: r how high the grass stands, g how dry the tuft is. Both lie about a half. */
 export function turfTexture(): THREE.DataTexture {
   if (turf) return turf;
-  const SIDE = 1024, MANY = 40, step = SIDE / MANY; let seed = 77;
+  const SIDE = HANDHELD ? 512 : 1024, MANY = 40, step = SIDE / MANY; let seed = 77;
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   // Each tuft is a dome of its own height and width, a little longer one way; the highest at a place is what is seen.
   const tufts = Array.from({ length: MANY * MANY * 2 }, (_, i) => { const turn = random() * Math.PI, k = i % (MANY * MANY); return { x: (k % MANY + random()) * step, y: (Math.floor(k / MANY) + random()) * step, up: 0.35 + 0.65 * random(), wide: step * (0.45 + 0.65 * random()), c: Math.cos(turn), s: Math.sin(turn), dry: random(), blades: Float32Array.from({ length: 23 }, random) }; });

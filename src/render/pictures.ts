@@ -33,8 +33,8 @@ const inLine = async <T>(work: () => Promise<T>): Promise<T> => {
   if (busy >= AT_ONCE) await new Promise<void>(go => waiting.push(go)); else busy++;
   try { return await work(); } finally { const next = waiting.shift(); if (next) next(); else busy--; }
 };
-/** Houses, vehicles and trees. A phone gets them as its graphics card reads them, a quarter of the room or less, if they were made. */
-export const picture = (path: string, limit = Infinity): Promise<THREE.Texture> => inLine(async () => { const small = pictureAt(path).replace('.webp', '.astc'); return HANDHELD && await has(small) ? blocks(small) : unpack(path, limit); });
+/** A phone gets them as its graphics card reads them, a quarter of the room or less, if they were made. */
+export const picture = (path: string, limit = Infinity): Promise<THREE.Texture> => inLine(async () => { const small = pictureAt(path).replace(/\.(webp|png)$/, '.astc'); return HANDHELD && await has(small) ? blocks(small) : unpack(path, limit); });
 const FORMATS: Readonly<Record<number, THREE.CompressedPixelFormat>> = { 4: THREE.RGBA_ASTC_4x4_Format, 6: THREE.RGBA_ASTC_6x6_Format };
 /** A file of `tools/phone_pictures.py`: width, height, side of a block, and the blocks of every size, the largest first. */
 export function sizesOf(file: ArrayBuffer): { wide: number; high: number; block: number; sizes: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] } {

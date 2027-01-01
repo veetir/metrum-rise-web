@@ -8,7 +8,7 @@ import { cameraPosition, float, fract, max, mix, normalize, positionWorld, sampl
 import { HEAPS_M, HEAPS_TOP } from './heaps.ts';
 import { bow, CLOUD_BASE, cloudCube, cloudLit, cloudMap, cloudShade, discs, heapMap, high, ice as iceShare, inMist, lowered, roof, sky, skyTurn, starlight, toSun, wind, type V2, type V3 } from './light';
 
-const SIDE = HANDHELD ? 768 : 2048, STRIPS = 128;
+const SIDE = HANDHELD ? 512 : 2048, STRIPS = 128;
 export interface Sky { mesh: THREE.Mesh; /** Draws the next strip of clouds as seen from `eye`, or all of them. */ advance(renderer: THREE.WebGPURenderer, eye: THREE.Vector3, whole?: boolean): void }
 /** Metres over the water that the sky lets the eye rise at most, so that it stays under the clouds; it slows down from `EASED` on. */
 const EASED = 600, HIGHEST = 900;

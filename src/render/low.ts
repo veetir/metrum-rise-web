@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Shrubs, flowers, hedges, rocks and dead wood: each kind a batch, with simpler models farther off. */
-import { pictureAt, unpack } from './pictures';
+import { picture } from './pictures';
 import { HANDHELD } from '../ui/handheld.ts';
 import * as THREE from 'three/webgpu';
 import { abs, attribute, cos, float, floor, interleavedGradientNoise, mix, mod, normalize, positionLocal, pow, screenCoordinate, select, sin, smoothstep, texture, uint, uv, varying, vec3 } from 'three/tsl';
@@ -132,10 +132,10 @@ export interface Low { group: THREE.Group; casters: Casters; follow(at: THREE.Ve
   settle(stands: Stands, area: readonly [number, number, number, number], ground: (x: number, z: number) => number, blocked: (x: number, z: number, model: number) => boolean): boolean }
 
 export async function makeLow(world: World, relief: THREE.Texture): Promise<Low> {
-  const pictures = new THREE.TextureLoader(), load = async (path: string) => {
-    const map = await (path.startsWith('/floor/') ? unpack(path) : pictures.loadAsync(path)); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4; return map;
+  const load = async (path: string) => {
+    const map = await picture(path, HANDHELD ? 1024 : Infinity); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4; return map;
   };
-  const [models, corners, leaves, stone, wood] = await Promise.all([fetch('/low/plants.json').then(a => a.json() as Promise<Model[]>), fetch('/low/plants.bin').then(a => a.arrayBuffer()), load(pictureAt('/low/leaves.webp')), load('/floor/granite.webp'), load('/floor/ground.webp')]);
+  const [models, corners, leaves, stone, wood] = await Promise.all([fetch('/low/plants.json').then(a => a.json() as Promise<Model[]>), fetch('/low/plants.bin').then(a => a.arrayBuffer()), load('/low/leaves.webp'), load('/floor/granite.webp'), load('/floor/ground.webp')]);
   const maps = { leaves, hedge: leaves, stone, wood }, made = new Map<string, THREE.Material>(), group = new THREE.Group(), casters = { simple: new THREE.Group(), full: new THREE.Group(), light: new THREE.Group() };
   const skin = (look: Look, forShadow: boolean) => { const key = `${look}${forShadow}`; let m = made.get(key); if (!m) made.set(key, m = material(world, relief, look, maps[look], forShadow)); return m; };
   const drawn = models.map(model => {
