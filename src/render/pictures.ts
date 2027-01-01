@@ -4,6 +4,16 @@ import * as THREE from 'three/webgpu';
 import { file, has } from '../files.ts';
 import { HANDHELD } from '../ui/handheld.ts';
 
+/** Every layer of an array of pictures is written with the whole array beside it, and Safari sends all of that to its graphics process each time: 64 layers of 8 MB are half a gigabyte there. This gives it the one layer. It is set for every queue: Safari lets go of `device.queue` and of what was set on it. */
+export function sparing(queues: GPUQueue = GPUQueue.prototype): void {
+  const write = queues.writeTexture;
+  queues.writeTexture = function (this: GPUQueue, to, data: GPUAllowSharedBufferSource, layout, size: GPUExtent3DDict) {
+    const { height = 1, depthOrArrayLayers = 1 } = size, { offset = 0, bytesPerRow = Infinity, rowsPerImage = height } = layout, bytes = Math.min(bytesPerRow * rowsPerImage, data.byteLength - offset);
+    if (depthOrArrayLayers > 1 || bytes === data.byteLength) { write.call(this, to, data, layout, size); return; }
+    const [whole, from] = ArrayBuffer.isView(data) ? [data.buffer, data.byteOffset] : [data, 0];
+    write.call(this, to, new Uint8Array(whole as ArrayBuffer, from + offset, bytes), { bytesPerRow, rowsPerImage }, size);
+  } as GPUQueue['writeTexture'];
+}
 const pending = new Set<THREE.Texture>();
 export function upload(renderer: THREE.WebGPURenderer): void {
   for (const t of pending) handOver(renderer, t);

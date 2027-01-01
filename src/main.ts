@@ -90,7 +90,8 @@ import { Smoke } from './render/smoke.ts';
 import type { HomeHours } from './sim/smoke.ts';
 import { Zoned } from './render/zoned';
 import { drawAll } from './render/first';
-import { handOver, upload } from './render/pictures';
+import { handOver, sparing, upload } from './render/pictures';
+import { shadersAsText } from './render/shader_text.ts';
 import { controls } from './play/pad';
 import { SimCity } from './play/simcity';
 import { SimBuilder } from './play/simbuild';
@@ -217,6 +218,7 @@ const LONGEST = 15_000;
 async function start(): Promise<void> {
   if (!navigator.gpu) stop('This browser cannot draw the game. Use a current Chrome, Edge or Safari.');
   if (!await navigator.gpu.requestAdapter()) stop('The browser cannot use the graphics card of this computer. Turn on graphics acceleration in its settings, or use another browser.');
+  sparing(); if (HANDHELD) shadersAsText();
   // Smoothed edges took a phone half of its time in a forest; its pixels are small.
   const renderer = new THREE.WebGPURenderer({ antialias: !HANDHELD, alpha: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; const lit = new LandLight(renderer);
