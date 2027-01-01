@@ -7,6 +7,8 @@ import { HANDHELD } from '../ui/handheld.ts';
 
 /** The layer of what the lake does not mirror: low growth that nobody could make out in it. */
 export const UNMIRRORED = 1;
+/** The layer of hedges and shrubs: the lake mirrors them for an eye near the ground. */
+export const SMALL = 2;
 
 /** Small plants reach this much less far on a phone, and stand so much further apart. */
 const NEARER = HANDHELD ? 0.45 : 1, SPARSER = HANDHELD ? 1.3 : 1;

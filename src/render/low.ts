@@ -11,6 +11,7 @@ import { gridUv } from './ground';
 import { crown, eye, greyed, kind, place, tint, turnBy } from './leaf';
 import { pushed } from './downwash';
 import { blows, hazed, lit, sunlight, time, wetted, type F, type V2, type V3 } from './light';
+import { SMALL } from './scatter.ts';
 import { nearby } from './stands';
 import type { Casters } from './shadows';
 
@@ -147,7 +148,7 @@ export async function makeLow(world: World, relief: THREE.Texture): Promise<Low>
       return g;
     });
     const levels = shapes.map(g => new Batch(g, skin(model.look, false))), shadow = model.height > 0.85 ? new Batch(shapes[shapes.length - 1]!, skin(model.look, true)) : undefined;
-    for (const b of levels) group.add(b.mesh);
+    for (const b of levels) { b.mesh.layers.set(SMALL); group.add(b.mesh); }
     if (shadow) casters.simple.add(shadow.mesh);
     const thrown = [0, Math.min(1, shapes.length - 1)].map(l => new Batch(shapes[l]!, skin(model.look, true))); casters.full.add(thrown[0]!.mesh); casters.light.add(thrown[1]!.mesh);
     return { levels, shadow, thrown, high: model.height, reach: reaches(model), hedge: model.look === 'hedge', long: model.name.startsWith('trunk') ? 1 : 0, sunk: model.look === 'leaves' || model.look === 'hedge' ? 0.03 : 0.05 };

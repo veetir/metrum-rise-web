@@ -9,7 +9,7 @@ import { WAVES } from '../world/waves';
 import { foamAt } from './foam';
 import { gridUv } from './ground';
 import { noiseTexture } from './noise';
-import { UNMIRRORED } from './scatter';
+import { SMALL, UNMIRRORED } from './scatter';
 import { rippled } from './downwash';
 import type { Wake } from './wake';
 import { lit, daylight, gale, hazed, raining, rings, sunColour, sunlight, underClouds, time, toSun, type F, type V2, type V3 } from './light';
@@ -69,6 +69,9 @@ function ripples(): THREE.DataTexture {
   return t;
 }
 
+/** Metres over the ground from where `blur` below smears the mirror over more than twice the height of a hedge: 0.14 of the eye's height. */
+const SMALL_M = 40;
+
 export interface Lake { mesh: THREE.Object3D; /** The ground of these samples has changed. */ dug(rect: readonly [number, number, number, number]): void; follow(camera: THREE.PerspectiveCamera): void }
 
 const LAYERS = [
@@ -94,7 +97,7 @@ export function riding(at: V2): F {
 export function makeLake(world: World, relief: THREE.Texture, wake: Wake, beds: THREE.Texture, camera: THREE.Camera): Lake {
   const centre = uniform(new THREE.Vector2()), small = ripples(), still = world.header.lake;
   const mirror = reflector({ resolutionScale: 0.5, bounces: false, generateMipmaps: true });
-  camera.layers.enable(UNMIRRORED); mirror.reflector.getVirtualCamera(camera).layers.set(0);
+  const { layers } = mirror.reflector.getVirtualCamera(camera); camera.layers.enable(UNMIRRORED); camera.layers.enable(SMALL); layers.set(0);
   mirror.target.rotateX(-Math.PI / 2); mirror.target.position.y = still;
   const own = attribute<'vec2'>('level', 'vec2'), pond = varying(own.y, 'vPond') as unknown as F;
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -205,5 +208,6 @@ export function makeLake(world: World, relief: THREE.Texture, wake: Wake, beds: 
   return { mesh: group, dug: rect => waters.look(rect), follow: eye => {
     centre.value.set(eye.position.x, eye.position.z); frustum.setFromProjectionMatrix(both.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse), eye.coordinateSystem);
     group.visible = waters.some(sees);
+    if (eye.position.y - world.ground(eye.position.x, eye.position.z) < SMALL_M) layers.enable(SMALL); else layers.disable(SMALL);
   } };
 }
