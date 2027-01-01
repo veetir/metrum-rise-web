@@ -91,6 +91,7 @@ import type { HomeHours } from './sim/smoke.ts';
 import { Zoned } from './render/zoned';
 import { drawAll } from './render/first';
 import { handOver, sparing, upload } from './render/pictures';
+import { gathered } from './render/gathered.ts';
 import { shadersAsText } from './render/shader_text.ts';
 import { controls } from './play/pad';
 import { SimCity } from './play/simcity';
@@ -237,7 +238,7 @@ async function start(): Promise<void> {
   yieldSoon();
   renderer.onDeviceLost = why => { console.error('The graphics card is gone:', JSON.stringify(why)); lost(); };
   // Safari does not always say so when a phone takes its card back: asked, it fails.
-  if (HANDHELD) { const { device } = renderer.backend as unknown as { device: GPUDevice }; setInterval(() => { device.pushErrorScope('validation'); device.popErrorScope().catch(lost); }, 2000); }
+  if (HANDHELD) { const { device } = renderer.backend as unknown as { device: GPUDevice }; gathered(device); setInterval(() => { device.pushErrorScope('validation'); device.popErrorScope().catch(lost); }, 2000); }
   const warm = { mesh: (o: THREE.Mesh) => renderer.compileAsync(o, camera, scene), picture: (t: THREE.Texture) => handOver(renderer, t), hurry: () => loading.up };
   upload(renderer);
   loading.next('Roads'); const roadside = await street(world.half, warm);
@@ -505,12 +506,12 @@ async function start(): Promise<void> {
   city.step(camera.position, true);
   await Promise.all([buildings.settled(), things.settled()]);
   let before = performance.now(), frames = 0, since = before;
-  // Keep the CPU at most three frames ahead. A long queue stalls on the next large upload.
+  // Keep the CPU at most three frames ahead, one on a phone, where each that waits takes memory. A long queue stalls on the next large upload.
   let pending = 0, ended = 0, took = 0;
   const done = () => { pending = Math.max(pending - 1, 0); };
   const tick = (now: number) => {
     // A phone back from its rest may never answer for the frames it was at.
-    if (pending >= 4) { if (now - before < 2000) return; pending = 0; } if (upright()) { sim.speed(0); before = now; return; }
+    if (pending >= (HANDHELD ? 2 : 4)) { if (now - before < 2000) return; pending = 0; } if (upright()) { sim.speed(0); before = now; return; }
     if (HANDHELD) { const plays = !front.up && !loading.up; screenPad?.show(!plays || drive.lists ? undefined : doing === 'ride' ? 'ski' : drive.on ? drive.by : undefined); bar?.show(plays && doing === 'city' && (menu.holds || fields.on), placer.waits || builder.waits); }
     const seconds = Math.min(Math.max(now - before, 0) / 1000, 0.05); before = now;
     // A second of the city at 1x is a minute of its clock.
