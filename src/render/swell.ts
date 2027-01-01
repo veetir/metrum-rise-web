@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, float, ivec2, max, mix, positionGeometry, smoothstep, texture, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { HANDHELD } from '../ui/handheld.ts';
 import type { World } from '../world/world.ts';
 import { gridUv } from './ground';
 import { blows, hazed, lit, sunlight, time, wetted, type F, type V2, type V3 } from './light';
@@ -19,7 +20,8 @@ import { LILY, REED, SEDGE, type WaterPlants } from '../world/water_plants.ts';
 /** Where the first ring begins, how many rings there are, tufts from the eye to a ring's beginning, and tufts along a patch. Patches are looked for four at a time. */
 /** The chance of each of the four plants by which a bed is known from afar. */
 const GRAINS = [0.15, 0.6, 0.85, 0.4] as const;
-const NEAR = 4, RINGS = 9, FINE = 72, PATCH = 8;
+/** A phone's picture is lower: with fewer tufts, each so much wider, they are as large in it as on a desk. */
+const NEAR = 4, RINGS = 9, FINE = HANDHELD ? 48 : 72, WIDER = 72 / FINE, PATCH = 8;
 const BLADES = 7, MOST = 8192;
 /** Plots per side of a block in the coarse map of where grass stands. */
 const BLOCK = 2;
@@ -125,7 +127,7 @@ export function makeSwell(world: World, picture: THREE.Texture, relief: THREE.Te
   const root = vec3(xz.x, y, xz.y), d = root.distance(cameraPosition), t = d.div(begins).sub(1);
   // Far grass spreads more than it rises, or the horizon would look like reeds.
   const rough = xz.x.mul(0.19).add(xz.y.mul(0.11).sin().mul(1.7)).sin().mul(xz.y.mul(0.23).sin());
-  const uneven = seed.mul(0.7).add(0.65), size = (reed ? d.pow(0.8).mul(0.030) : clump ? d.pow(0.9).mul(0.021) : d.pow(0.86).mul(0.036)).mul(uneven);
+  const uneven = seed.mul(0.7).add(0.65), size = (reed ? d.pow(0.8).mul(0.030) : clump ? d.pow(0.9).mul(0.021) : d.pow(0.86).mul(0.036)).mul(WIDER).mul(uneven);
   const map = xz.add(world.half).div(world.header.size), there = texture(field, map).level(size.div(plot).log2().max(0));
   const tall = (reed ? mix(mix(0.95, 2.8, smoothstep(0.42, 0.68, there.b)), 1.75, bank).mul(rough.mul(0.16).add(1)) : clump ? d.pow(0.6).mul(0.034) : d.div(40).pow(0.52).mul(0.5)).mul(uneven);
   const paint = texture(picture, map).level(float(1)), ground = paint.rgb.mul(paint.rgb);

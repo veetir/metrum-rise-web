@@ -134,7 +134,7 @@ export interface Land {
   bare(): THREE.Material;
   /** Worked land, and coal and peat, over that. */
   coats(): THREE.Material[];
-  follow(eye: THREE.Vector3): void;
+  follow(camera: THREE.PerspectiveCamera): void;
   /** The ground's own colour under a surface that lies on it, such as a road's bank. */
   colour(): V3;
   /** Grass, wherever the ground of the map is something else. */
@@ -199,5 +199,5 @@ export async function makeGround(world: World, renderer: THREE.WebGPURenderer, r
     if (changed) { relief.needsUpdate = true; if (shore) repaint(rect); }
     if (sunk) { const depths = sunk.image.data as Uint16Array; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) depths[j * n + i] = half(world.sunk![j * n + i]!); sunk.needsUpdate = true; }
   };
-  return { coats: () => worked.coats(upright()), bare: () => clad(upright()), cursor: grid.cursor, follow: eye => { grid.follow(eye); coat.visible = worked.any; if (worked.any) grid.pick(worked.meets); }, mesh, picture, colour: () => surface(level).albedo, lawn: () => standing(meadow(at).mul(mix(float(1), bladesAt(), smoothstep(130, 15, far))) as V3, at, far as F, level), refresh, types };
+  return { coats: () => worked.coats(upright()), bare: () => clad(upright()), cursor: grid.cursor, follow: camera => { grid.follow(camera); coat.visible = worked.any; if (worked.any) grid.pick(worked.meets); }, mesh, picture, colour: () => surface(level).albedo, lawn: () => standing(meadow(at).mul(mix(float(1), bladesAt(), smoothstep(130, 15, far))) as V3, at, far as F, level), refresh, types };
 }

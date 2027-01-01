@@ -449,8 +449,8 @@ async function start(): Promise<void> {
       if (!(Math.abs(hour - cast) <= 1 / 225)) { shadows.stir(); cast = hour; }
       shown = hour;
     }
-    ground.follow(camera.position); trees.follow(camera.position); low.follow(camera.position);
-    camera.updateMatrixWorld(); roadside.follow(camera, renderer.domElement.height); shadows.step(renderer, camera, toSun.value, fresh || paused); driven.cast(renderer, camera.position);
+    camera.updateMatrixWorld(); ground.follow(camera); trees.follow(camera.position); low.follow(camera.position);
+    roadside.follow(camera, renderer.domElement.height); shadows.step(renderer, camera, toSun.value, fresh || paused); driven.cast(renderer, camera.position);
     heavens.advance(renderer, camera.position, fresh); fresh = false;
     // Far things keep their order in depth when nothing is close to the eye.
     const near = Math.min(Math.max((camera.position.y - world.ground(camera.position.x, camera.position.z)) * 0.08, 0.3), drive.on ? 2 : 6);

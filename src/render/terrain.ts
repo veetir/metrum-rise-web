@@ -2,8 +2,10 @@
 /** One repeated grid. An outer square takes four times the land of an inner one. */
 import * as THREE from 'three/webgpu';
 import { attribute, float, max, normalize, positionGeometry, smoothstep, texture, uniform, varying, vec2, vec3 } from 'three/tsl';
+import { HANDHELD } from '../ui/handheld.ts';
 import type { World } from '../world/world.ts';
 import type { V3 } from './light';
+import { Wedge } from './wedge.ts';
 
 const SIDE = 32, REACH = 128, PIECE = 4;
 type Meets = (x0: number, z0: number, x1: number, z1: number) => boolean;
@@ -21,7 +23,8 @@ export function terrain(world: World, relief: THREE.Texture, sunk?: THREE.Textur
   // At most (REACH / SIDE + 2)^2 parents are split at a level.
   const extent = world.half + 720, levels = Math.ceil(Math.log2(2 * extent / (SIDE * cell)));
   const tiles = new THREE.InstancedBufferAttribute(new Float32Array(3 * (1 + 4 * levels * (REACH / SIDE + 2) ** 2)), 3);
-  geometry.setAttribute('tile', tiles);
+  /** Those a phone draws: what lies in the view. */ const seen = HANDHELD ? tiles.clone() : tiles, wedge = new Wedge();
+  geometry.setAttribute('tile', seen);
   const centre = uniform(new THREE.Vector2()), tile = attribute<'vec3'>('tile', 'vec3');
   const at = positionGeometry.xz.mul(tile.z).add(tile.xy);
   // Collapse odd vertices onto their even neighbours before a parent replaces its children.
@@ -62,11 +65,17 @@ export function terrain(world: World, relief: THREE.Texture, sunk?: THREE.Textur
       visit(x, z, next); visit(x + w, z, next); visit(x, z + w, next); visit(x + w, z + w, next);
     } else tiles.setXYZ(count++, x, z, step);
   };
-  const follow = (eye: THREE.Vector3) => {
-    centre.value.set(eye.x, eye.z);
+  const follow = (camera: THREE.PerspectiveCamera) => {
+    const { x: ex, z: ez } = camera.position; centre.value.set(ex, ez);
     const step = cell * 2 ** levels, start = -SIDE * step / 2;
     count = 0; visit(start, start, step);
-    tiles.needsUpdate = true; geometry.instanceCount = count;
+    let shown = count;
+    if (HANDHELD) {
+      wedge.of(camera); shown = 0;
+      // A corner on its way to its neighbour is up to a step off.
+      for (let k = 0; k < count; k++) { const x = tiles.getX(k), z = tiles.getY(k), step = tiles.getZ(k), half = SIDE * step / 2; if (wedge.meets(x + half, z + half, half + step)) seen.setXYZ(shown++, x, z, step); }
+    }
+    seen.needsUpdate = true; geometry.instanceCount = shown;
   };
   return { geometry, over, pick, normal, position, cursor, follow };
 }
