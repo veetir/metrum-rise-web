@@ -17,7 +17,7 @@ export interface Solid {
 export interface Sign extends Solid { made: 'sign'; high: number; /** Knocks it over this way. */ fall(dx: number, dz: number): void }
 export const isSign = (s: Solid): s is Sign => s.made === 'sign';
 /** A car of the traffic, or one that is parked. */
-export interface Near extends Solid { id: number; heading: number; vx: number; vz: number; long: number; wide: number; high: number }
+export interface Near extends Solid { id: number; lot?: Float32Array | undefined; row?: number; heading: number; vx: number; vz: number; long: number; wide: number; high: number }
 
 /** The player as the traffic sees them. */
 export interface Player { x: number; y: number; z: number; /** 0 looks along -z and grows to the left. */ heading: number; /** Metres from the middle to an end and to a side. */ long: number; wide: number; speed: number; siren: boolean }

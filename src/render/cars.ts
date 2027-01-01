@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Draws the cars: one batch for each model and distance, their lamps at dusk, and the light those throw on the road. */
+import { CityCars } from '../drive/city_cars.ts';
 import { cornersOf } from './corners.ts';
 import * as THREE from 'three/webgpu';
 import { picture as fetched } from './pictures';
@@ -41,15 +42,15 @@ const tipped = (v: V3, by: F): V3 => { const c = cos(by), s = sin(by); return ve
 /** A car model for those who draw one of their own. */
 export interface Make extends Omit<(typeof list.makes)[number], 'lods'> { /** Its own colours, or none for those of the road; whether it takes any. */ paints?: number[][]; painted?: boolean; /** Flashing lights on its roof. */ beacons?: number[][]; siren?: boolean; sweeps?: boolean }
 export interface Model { make: Make; maps: THREE.Texture[]; shape: THREE.BufferGeometry }
-export interface CarsView { group: THREE.Group; /** The cars as this frame shows them. */ moves: Moves; models: Model[]; follow(camera: THREE.PerspectiveCamera, cars: Pair, share: number, seconds: number, running: number): void; /** Has these stand parked in place of those there under this name. */ park(name: string, cars?: Float32Array): void }
+export interface CarsView { hits: CityCars; group: THREE.Group; /** The cars as this frame shows them. */ moves: Moves; models: Model[]; follow(camera: THREE.PerspectiveCamera, cars: Pair, share: number, seconds: number, running: number): void; /** Has these stand parked in place of those there under this name. */ park(name: string, cars?: Float32Array): void }
 
 export async function makeCars(shades: Shades, warm: Warm): Promise<CarsView> {
   const picture = async (name: string, colour: boolean) => { const t = await fetched(`/cars/${name}.webp`); t.anisotropy = 8; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
   const [answer, ...pictures] = await Promise.all([fetch('/cars/cars.bin'), ...list.makes.map(m => Promise.all([picture(`${m.name}_albedo`, true), picture(`${m.name}_orm`, false), picture(`${m.name}_lamps`, true)]))]);
   if (!answer.ok) throw new Error('Could not load the cars');
-  const raw = await answer.arrayBuffer(), group = new THREE.Group(), moves = new Moves(), trains = new Trains(), night = shared(0), pixel = shared(0);
+  const raw = await answer.arrayBuffer(), group = new THREE.Group(), moves = new Moves(), hits = new CityCars(), trains = new Trains(), night = shared(0), pixel = shared(0);
 
-  const names = ['place', 'pose', 'paint'], batches = list.makes.map((make, k) => {
+  const names = ['place', 'pose', 'paint', 'tilt'], batches = list.makes.map((make, k) => {
     const m = carLook(pictures[k]!, make.wheels, night, { place: attribute('place', 'vec4'), pose: attribute('pose', 'vec4'), paint: attribute('paint', 'vec4') });
     return make.lods.map(([from, n, first, faces]) => {
       const g = new THREE.InstancedBufferGeometry(); for (const [key, a] of Object.entries(cornersOf(raw, n!, from!))) g.setAttribute(key, a);
@@ -60,43 +61,47 @@ export async function makeCars(shades: Shades, warm: Warm): Promise<CarsView> {
   for (const r of [beams, glow]) { r.mesh.renderOrder = 6; group.add(r.mesh); }
 
   const lots = new Map<string, Float32Array>(); let stood: Float32Array[] = [];
-  const park = (name: string, cars?: Float32Array) => { if (cars?.length) lots.set(name, cars); else lots.delete(name); stood = [...lots.values()]; };
+  const park = (name: string, cars?: Float32Array) => { hits.park(lots.get(name), cars); if (cars?.length) lots.set(name, cars); else lots.delete(name); stood = [...lots.values()]; };
   const frustum = new THREE.Frustum(), both = new THREE.Matrix4(), ball = new THREE.Sphere(); let blink = 0;
   /** Leaves room in the row for how the car stands and its lamps, when it is in view. */
-  const car = (x: number, y: number, z: number, h: number, tip: number, kind: number, paint: number, id: number, far: number, there: number): Rows | undefined => {
+  const car = (x: number, y: number, z: number, h: number, tip: number, kind: number, paint: number, id: number, far: number, there: number, roll = 0): Rows | undefined => {
     const make = list.makes[kind]!, { lorry } = make, mid = MID[kind]!;
     if (far < 420) shades.add(x + Math.sin(h) * mid, y + Math.sin(tip) * mid, z + Math.cos(h) * mid, h, make.wide, make.high, make.long, tip, there, lorry ? -1 : make.high > 2 ? -0.95 : -0.85, lorry ? 0.95 : make.high > 2 ? 0.7 : 0.3, 0.25);
     ball.radius = Math.max(4.5, make.long * 0.55 + mid); if (!frustum.intersectsSphere(ball)) return undefined;
     const rows = batches[kind]![far < FAR[0] ? 0 : far < FAR[1] ? 1 : far < FAR[2] ? 2 : 3]!, i = rows.next(), a = rows.array, own = paint < 255, paints = own ? PAINTS[kind]! : lorry ? LORRIES : CARS, c = (own ? paint : Math.imul(id + 7, 2654435761) >>> 8) % (paints.length / 3) * 3;
-    a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = h; a[i + 4] = tip; a[i + 5] = a[i + 6] = 0; a[i + 7] = there; a[i + 8] = paints[c]!; a[i + 9] = paints[c + 1]!; a[i + 10] = paints[c + 2]!; a[i + 11] = 0; return rows;
+    a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = h; a[i + 4] = tip; a[i + 5] = a[i + 6] = 0; a[i + 7] = there; a[i + 8] = paints[c]!; a[i + 9] = paints[c + 1]!; a[i + 10] = paints[c + 2]!; a[i + 11] = 0;
+    a[i + 12] = Math.cos(roll); a[i + 13] = Math.sin(roll); a[i + 14] = Math.cos(tip); a[i + 15] = Math.sin(tip); return rows;
   };
   const follow = (camera: THREE.PerspectiveCamera, cars: Pair, share: number, seconds: number, running: number) => {
-    moves.step(cars, share, seconds); blink = (blink + running * 1.5) % 64;
+    hits.restore(moves); moves.step(cars, share, seconds); hits.apply(moves, seconds); blink = (blink + running * 1.5) % 64;
     const { x: ex, y: ey, z: ez } = camera.position, { at, heading, pitch, ids, kind, flags, there, gone, steer, paint } = moves; frustum.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
     night.value = Math.min(Math.max((DUSK[0] - light.height) / (DUSK[0] - DUSK[1]), 0), 1); pixel.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / 1084;
     for (let n = 0; n < moves.count; n++) {
       const id = ids[n]!, k = id * 3, x = at[k]!, y = at[k + 1]!, z = at[k + 2]!, far = Math.hypot(x - ex, y - ey, z - ez), make = list.makes[kind[id]!]!; if (far > FAR[3]) continue;
-      const h = heading[id]!, tip = pitch[id]!, f = flags[id]!, pulls = PULLS[kind[id]!]; if (pulls) trains.pull(id, x, y, z, h, tip, gone[id]!, list.makes[kind[id]!] as Pulled, BEHIND[kind[id]!]!);
+      const h = heading[id]!, hit = hits.moving[id], tip = pitch[id]! - (hit?.pitch ?? 0), f = flags[id]!, pulls = PULLS[kind[id]!]; if (pulls) trains.pull(id, x, y, z, h, tip, gone[id]!, list.makes[kind[id]!] as Pulled, BEHIND[kind[id]!]!);
       ball.center.set(x, y + 1, z); ball.radius = 26; if (!frustum.intersectsSphere(ball)) continue;
       if (night.value > 0) { shine(glow, make, x, y, z, h, tip, there[id]!); if (far < BEAMS) shine(beams, make, x, y, z, h, tip, there[id]!); }
       const on = (blink + (id % 16) / 16) % 1 >= 0.5 ? 1 : 0, lit = (f & FLAG.brake ? 1 : 0) + (f & FLAG.left ? 2 * on : 0) + (f & FLAG.right ? 4 * on : 0) + (f & FLAG.beacon ? 0.01 + blink % 1 * 0.98 : 0), rolled = (gone[id]! / make.wheels[0]![1]!) % (2 * Math.PI);
-      const rows = car(x, y, z, h, tip, kind[id]!, paint[id]!, id, far, there[id]!); if (rows) { const a = rows.array, i = (rows.n - 1) * 12; a[i + 5] = steer[id]!; a[i + 6] = rolled; a[i + 11] = lit; }
+      const rows = car(x, y, z, h, tip, kind[id]!, paint[id]!, id, far, there[id]!, hit?.roll); if (rows) { const a = rows.array, i = (rows.n - 1) * 16; a[i + 5] = steer[id]!; a[i + 6] = rolled; a[i + 11] = lit; }
       if (pulls) for (let j = 0; j < pulls.length; j++) {
         const p = (id * TOWED + j) * 5, q = trains.poses, bx = q[p]!, by = q[p + 1]!, bz = q[p + 2]!, bh = q[p + 3]!, up = q[p + 4]!, k = pulls[j]!; ball.center.set(bx, by + 1, bz);
         if (night.value > 0 && j === pulls.length - 1) shine(glow, list.makes[k]!, bx, by, bz, bh, up, there[id]!);
-        const one = car(bx, by, bz, bh, up, k, paint[id]!, id, Math.hypot(bx - ex, by - ey, bz - ez), there[id]!); if (one) { const a = one.array, i = (one.n - 1) * 12; a[i + 6] = rolled; a[i + 11] = lit; }
+        const one = car(bx, by, bz, bh, up, k, paint[id]!, id, Math.hypot(bx - ex, by - ey, bz - ez), there[id]!); if (one) { const a = one.array, i = (one.n - 1) * 16; a[i + 6] = rolled; a[i + 11] = lit; }
       }
     }
-    for (const lot of stood) for (let k = 0; k < lot.length; k += PARKED) {
-      const x = lot[k]!, y = lot[k + 1]!, z = lot[k + 2]!, far = Math.hypot(x - ex, y - ey, z - ez); if (far > FAR[3]) continue;
-      ball.center.set(x, y + 1, z); ball.radius = 26; if (frustum.intersectsSphere(ball)) car(x, y, z, lot[k + 3]!, lot[k + 4]!, lot[k + 5]!, lot[k + 6]!, 0, far, 1);
+    for (const lot of stood) {
+      const rolls = hits.rolls(lot);
+      for (let k = 0; k < lot.length; k += PARKED) {
+        const x = lot[k]!, y = lot[k + 1]!, z = lot[k + 2]!, far = Math.hypot(x - ex, y - ey, z - ez); if (far > FAR[3]) continue;
+        ball.center.set(x, y + 1, z); ball.radius = 26; if (frustum.intersectsSphere(ball)) car(x, y, z, lot[k + 3]!, lot[k + 4]!, lot[k + 5]!, lot[k + 6]!, 0, far, 1, rolls[k + 6]!);
+      }
     }
     for (const lods of batches) for (const r of lods) r.done(); glow.done(); beams.done();
   };
   for (const [a, b, c] of pictures) for (const t of [a, b, c]) warm.picture(t);
   // Every shape is made ready once, so that none is waited for on the road.
   for (const mesh of [...group.children, shades.mesh] as THREE.Mesh[]) { (mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = 1; mesh.visible = true; await warm.mesh(mesh); mesh.visible = false; }
-  return { group, follow, park, moves, models: list.makes.map((make, k) => ({ make, maps: pictures[k]!, shape: batches[k]![0]!.mesh.geometry })) };
+  return { group, follow, park, moves, hits, models: list.makes.map((make, k) => ({ make, maps: pictures[k]!, shape: batches[k]![0]!.mesh.geometry })) };
 }
 
 /** What the player's own vehicle has besides: where its body sits over the wheels, a direction of it in the world, doors that open, and what it is made of. */
@@ -109,7 +114,12 @@ export function carLook([albedo, orm, lamps]: THREE.Texture[], wheels: readonly 
   // The first parts are the wheels: they roll, and the front ones steer.
   const wheel = (sharedArray(wheels.map(w => new THREE.Vector4(...(w as [number, number, number, number]))), 'vec4').element(part.sub(1).clamp(0, wheels.length - 1).toInt()) as unknown as THREE.Node<'vec4'>), turns = step(0.5, part).mul(step(part, wheels.length + 0.5));
   const rolled = (v: V3): V3 => { const c = cos(pose.z), s = sin(pose.z); return turned(vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c))) as V3, pose.y.mul(wheel.w) as F); };
-  const inPlace = (v: V3): V3 => turned(tipped(v, pose.x as F), place.w as F), p = (held?.open?.(positionLocal as V3, part, false) ?? positionLocal) as V3, bare = attribute<'vec4'>('normal', 'vec4').xyz as V3, n = (held?.open?.(bare, part, true) ?? bare) as V3;
+  const tilt = attribute<'vec4'>('tilt', 'vec4');
+  const inPlace = (v: V3): V3 => {
+    const y = v.y.mul(tilt.z).add(v.z.mul(tilt.w)), z = v.z.mul(tilt.z).sub(v.y.mul(tilt.w));
+    return turned(vec3(v.x.mul(tilt.x).sub(y.mul(tilt.y)), y.mul(tilt.x).add(v.x.mul(tilt.y)), z) as V3, place.w as F);
+  };
+  const p = (held?.open?.(positionLocal as V3, part, false) ?? positionLocal) as V3, bare = attribute<'vec4'>('normal', 'vec4').xyz as V3, n = (held?.open?.(bare, part, true) ?? bare) as V3;
   const own = mix(held ? held.body(p) : p, wheel.xyz.add(rolled(p.sub(wheel.xyz) as V3)), turns) as V3;
   m.positionNode = held ? own : place.xyz.add(inPlace(own));
   m.opacityNode = step(interleavedGradientNoise(screenCoordinate.xy), varying(pose.w)); m.alphaTest = 0.5;

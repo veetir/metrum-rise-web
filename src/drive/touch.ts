@@ -17,7 +17,7 @@ function nearest(x: number, z: number, ax: number, az: number, bx: number, bz: n
 }
 
 /** The first thing a circle overlaps: the nearest wall, then what else stands there, then cars. The answer is the same object every time. Signs count only when asked for. */
-export function touch(city: City, cars: readonly Near[], x: number, z: number, radius: number, y: number, signs = false, people?: readonly Solid[]): Contact | undefined {
+export function touch(city: City, cars: readonly Near[], x: number, z: number, radius: number, y: number, signs = false, people?: readonly Solid[], omit?: number): Contact | undefined {
   const walls = city.walls(x, z); let least = radius * radius, wx = 0, wz = 0, wall = 0;
   for (let i = 0; i < walls.length; i += 5) {
     if (Math.abs(walls[i + 4]! - y) >= LEVEL) continue;
@@ -32,7 +32,7 @@ export function touch(city: City, cars: readonly Near[], x: number, z: number, r
   for (const s of city.solids(x, z)) if ((signs || s.made !== 'sign') && meets(s, x, z, radius, y)) { found.car = undefined; return found; }
   for (const b of city.bins.at(x, z)) if (!b.struck && meets(b, x, z, radius, y)) { found.car = undefined; return found; }
   if (people) for (const p of people) if (meets(p, x, z, radius, y)) { found.car = undefined; return found; }
-  for (const c of cars) if (meets(c, x, z, radius, y)) { found.car = c; return found; }
+  for (const c of cars) if (c.id !== omit && meets(c, x, z, radius, y)) { found.car = c; return found; }
   return undefined;
 }
 

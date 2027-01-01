@@ -46,7 +46,7 @@ export class Sound {
   set volume(level: number) { this.level = level; this.out.gain.setTargetAtTime(level, this.context.currentTime, 0.02); this.follow(); }
 
   /** Plays a sound once, from the left at `side` -1 to the right at 1; never the same recording twice in a row. */
-  play(id: string, level = 1, side = 0): void {
+  play(id: string, level = 1, side = 0, seconds?: number, db?: number): void {
     const e = this.table[id], c = this.context;
     if (!e || !this.pressed || !this.on || level <= 0) return;
     const before = this.last.get(id);
@@ -54,8 +54,8 @@ export class Sound {
     const which = before && e.count > 1 ? (before.which + 1 + Math.floor(Math.random() * (e.count - 1))) % e.count : Math.floor(Math.random() * e.count);
     this.last.set(id, { at: c.currentTime, which });
     this.load(id, which).then(buffer => {
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buffer; s.detune.value = (Math.random() * 2 - 1) * e.detune * 100; g.gain.value = strength(e.db) * level;
-      s.connect(g); if (side) { const p = c.createStereoPanner(); p.pan.value = side; g.connect(p).connect(this.out); } else g.connect(this.out); s.start();
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buffer; s.detune.value = (Math.random() * 2 - 1) * e.detune * 100; g.gain.value = strength(db ?? e.db) * level;
+      s.connect(g); if (side) { const p = c.createStereoPanner(); p.pan.value = side; g.connect(p).connect(this.out); } else g.connect(this.out); s.loop = !!seconds; s.start(); if (seconds) s.stop(c.currentTime + seconds);
     }).catch(this.failed);
   }
   /** Keeps a loop of its own for one of several that sound alike; at level 0 it is let go. Each starts somewhere else in the recording. */

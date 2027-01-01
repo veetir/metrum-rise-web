@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** The driven car or lorry as numbers: tyres, weight, springs, slopes, jumps and knocks. Heading 0 looks along -z and grows to the left. */
 import { height, isSign, leaves, type City, type Ground, type Near } from './city.ts';
+import { CityCars, KG, HEAVY } from './city_cars.ts';
 import { Frame, type Heard } from './frame.ts';
 import { Gears } from './gears.ts';
 import { clamp, eased, lerp, lerpTurn, smoothstep, towards, turned, wrap } from './sums.ts';
@@ -38,8 +39,8 @@ const BOUNCE = 0.25, HEDGE_BOUNCE = 0.08, SCRAPE_DRAG = 0.8, SCRAPE_TURN = 5, SC
 /** The share of the speed that a knocked over sign or bin takes. */
 const SIGN_LOSS = 0.06;
 const STEP = 1 / 120, MOVE = 0.6, MARK_SLIP = 0.12, GRAVITY = 9.81, DEEP = 0.5, FLOOR_CLEAR = 0.12, SETTLE = 14;
-/** A car deeper than this in another was not driven into it. Weight by the box around it; over `HEAVY` a knock sounds like a lorry's. */
-const CAR_DEEPEST = 0.9, KG = 125, HEAVY = 6000;
+/** A car deeper than this in another was not driven into it. */
+const CAR_DEEPEST = 0.9;
 
 /** A car's measures: its box, and its wheels as x, radius, z with the front along +z. */
 export interface Shape extends Size { wheels: readonly (readonly number[])[]; sweeps?: boolean }
@@ -64,7 +65,8 @@ export class DrivenCar {
   private bankRest = 0; private frontAt = 0; private rearAt = 0; private frontWas = NaN; private rearWas = NaN;
 
   private readonly city: City; private readonly say: Heard;
-  constructor(city: City, say: Heard) { this.city = city; this.say = say; this.frame = new Frame(say); }
+  readonly hits: CityCars;
+  constructor(city: City, say: Heard, hits = new CityCars()) { this.hits = hits; this.city = city; this.say = say; this.frame = new Frame(say); }
 
   /** Another car on the same spot. */
   fit(shape: Shape): void {
@@ -221,14 +223,15 @@ export class DrivenCar {
       // Traffic drives by its own rules: it does not shove a car that waits in its way.
       if (car && (depth > CAR_DEEPEST || (Math.hypot(car.vx, car.vz) > 0.5 && vx * nx + vz * nz > -0.3))) continue;
       this.x += nx * depth; this.z += nz * depth;
+      if (car) this.hits.correct(car);
       const into = (vx - (car?.vx ?? 0)) * nx + (vz - (car?.vz ?? 0)) * nz;
       if (into >= 0) continue;
       struck = true;
       // What of the speed is lost: all of it to a wall, less to a lighter car, and less still off its middle.
       let lost = 1, heavy = false;
       if (car) {
-        const kg = car.long * car.wide * car.high * KG, arm = (cz - nz * radius - car.z) * nx - (cx - nx * radius - car.x) * nz, mass = kg / (1 + arm * arm / ((car.long ** 2 + car.wide ** 2) / 12));
-        lost = mass / (mass + long * wide * high * KG); heavy = kg > HEAVY;
+        lost = this.hits.knock(car, cx - nx * radius, cz - nz * radius, nx, nz, -into, long * wide * high * KG);
+        heavy = car.long * car.wide * car.high * KG > HEAVY;
       }
       this.say(solid.made === 'hedge' || solid.made === 'fence' ? solid.made : heavy ? 'hit_heavy' : solid.made === 'bin' ? 'hit_metal' : `hit_${solid.made}`, -into);
       if (solid.made !== 'hedge') this.say('scrape', Math.hypot(vx - nx * into, vz - nz * into));

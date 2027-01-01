@@ -125,13 +125,13 @@ export class Town implements City {
       const id = ids[n]!; if (there[id]! < 0.5 || (p[id * 3]! - x) ** 2 + (p[id * 3 + 2]! - z) ** 2 > reach * reach) continue;
       this.car(id, p[id * 3]!, p[id * 3 + 1]!, p[id * 3 + 2]!, heading[id]!, speed[id]!, kind[id]!);
     }
-    let id = MOST; for (const lot of town.parked.values()) for (let k = 0; k < lot.length; k += PARKED, id++) if ((lot[k]! - x) ** 2 + (lot[k + 2]! - z) ** 2 < reach * reach) this.car(id, lot[k]!, lot[k + 1]!, lot[k + 2]!, lot[k + 3]!, 0, lot[k + 5]!);
+    let id = MOST; for (const lot of town.parked.values()) for (let k = 0; k < lot.length; k += PARKED, id++) if ((lot[k]! - x) ** 2 + (lot[k + 2]! - z) ** 2 < reach * reach) this.car(id, lot[k]!, lot[k + 1]!, lot[k + 2]!, lot[k + 3]!, 0, lot[k + 5]!, lot, k);
     return near;
   }
-  private car(id: number, x: number, y: number, z: number, h: number, speed: number, kind: number): void {
+  private car(id: number, x: number, y: number, z: number, h: number, speed: number, kind: number, lot?: Float32Array, row = 0): void {
     const { near, pool } = this, make = this.makes[kind]; if (!make) return;
     const c = pool[near.length] ??= { id: 0, made: 'metal', x: 0, z: 0, y: 0, reach: 0, points: new Float32Array(8), tall: 0, heading: 0, vx: 0, vz: 0, long: 0, wide: 0, high: 0 }, { long, wide, high } = make, s = Math.sin(h), k = Math.cos(h), a = long / 2, b = wide / 2, q = c.points!;
-    c.id = id; c.x = x; c.y = y; c.z = z; c.reach = Math.hypot(a, b); c.heading = h + Math.PI; c.vx = s * speed; c.vz = k * speed; c.long = long; c.wide = wide; c.high = high;
+    c.id = id; c.lot = lot; c.row = row; c.x = x; c.y = y; c.z = z; c.reach = Math.hypot(a, b); c.heading = h + Math.PI; c.vx = s * speed; c.vz = k * speed; c.long = long; c.wide = wide; c.high = high;
     for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -a : a, v = i < 2 ? -b : b; q[i * 2] = x + s * u + k * v; q[i * 2 + 1] = z + k * u - s * v; }
     near.push(c);
   }
